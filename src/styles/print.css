@@ -1,0 +1,99 @@
+@font-face {
+  font-family: Anton;
+  font-display: swap;
+  src: url("/fonts/anton-latin-400-normal.woff2") format("woff2");
+}
+.print {
+  --measure: 76rem;
+  --line: var(--color-fg);
+  --wash: transparent;
+}
+.print .mast {border-bottom: 3px solid; padding-block: 18px; gap: 18px;}
+.print .brand {color: #ff492d;}
+.trade {font-weight: 700; font-size: 21px; letter-spacing: -.04em;}
+.cover {
+  display: grid;
+  grid-template-columns: 1fr 44%;
+  gap: 36px 4%;
+  margin-block: clamp(28px,3.4vw,56px);
+}
+.print h1, .print h2, .print .projects strong, .print .jobs strong {
+  font-family: Anton, Impact, sans-serif;
+  font-weight: 400;
+  text-transform: uppercase;
+}
+.cover h1 {
+  font-size: min(13.6vw,11.5rem);
+  line-height: .99;
+  letter-spacing: -.008em;
+  margin: -.04em 0;
+}
+.cover img {
+  grid-area: 1/2/3/3;
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+  min-height: 0;
+  align-self: stretch;
+}
+.cover div {align-self: end;}
+.cover .bio {
+  font-size: clamp(18px,1.72vw,24px);
+  line-height: 1.35;
+  letter-spacing: -.026em;
+  max-width: 23em;
+}
+.print .socials {margin-top: 1.2rem;}
+.print .socials a {border-bottom: 2px solid;}
+.print section {
+  display: grid;
+  grid-template-columns: 25% 1fr;
+  align-items: start;
+  border-top: 3px solid;
+}
+.print h2 {font-size: min(3.1vw,44px); letter-spacing: -.01em; margin-top: 16px;}
+.print ul {margin-top: 0; border-bottom: 0;}
+.print li:first-child, .print li:first-child a {border: none;}
+.print .projects a, .print .jobs li {grid-template-columns: 35% 1fr auto; padding-block: 22px;}
+.print .projects strong, .print .jobs strong {font-size: clamp(23px,2vw,32px); line-height: 1.15; letter-spacing: 0;}
+.print .projects a:hover svg {color: #ff492d;}
+.print section + section, .print .end {margin-top: 24px;}
+.print .end {border-width: 3px 0 0;}
+@media(max-width: 800px) {
+  .print section {display: block;}
+  .print h2 {font-size: 34px;}
+  .print .projects a, .print .jobs li {grid-template-columns: 1fr auto; gap: 5px;}
+  .print .projects a > span, .print .jobs li span:first-of-type {grid-column: 1;}
+  .print .projects svg, .print .jobs li span:last-child {grid-area: 1 / 2 / 3 / 3;}
+  .cover {grid-template-columns: 1fr;}
+  .cover h1 {font-size: 25vw; line-height: 1;}
+  .cover img {grid-area: auto; aspect-ratio: 1.28; object-position: 50% 30%;}
+  .cover {gap: 24px;}
+  .cover .bio {font-size: 20px; max-width: 32em;}
+  .trade {display: none;}
+  .print .mast {gap: 8px;}
+  .print .brand svg {width: 36px; height: 36px;}
+}
+@media print {
+  .print {--gutter: 0; --color-bg: white; print-color-adjust: exact;}
+  .print .mast .music, .print .end, .print .projects svg {display: none;}
+  .print .mast {padding: 0 0 8pt;}
+  .print .trade {display: block; font-size: 14pt;}
+  .print .cover {grid-template-columns: 1fr 38%; gap: 12pt; margin-block: 18pt;}
+  .print .cover img {grid-area: 1/2/3/3; aspect-ratio: auto;}
+  .print h1 {font-size: 12vw;}
+  .print .bio {font-size: 12pt;}
+  .print .socials {margin-top: 5pt; font-size: 10pt;}
+  .print section {display: grid; grid-template-columns: 24% 1fr;}
+  .print h2 {font-size: 17pt; margin-top: 6pt;}
+  .print .projects a, .print .jobs li {
+    grid-template-columns: 32% 1fr auto;
+    gap: 6pt;
+    font-size: 10pt;
+    padding-block: 9pt;
+    break-inside: avoid;
+  }
+  .print .projects a > span, .print .jobs li span:first-of-type {grid-column: 2;}
+  .print .jobs li span:last-child {grid-area: 1/3; font-size: 9pt;}
+  .print .projects strong, .print .jobs strong {font-size: 13pt;}
+}

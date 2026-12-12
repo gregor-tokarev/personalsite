@@ -1,0 +1,15 @@
+---
+import { jobs } from "../lib/portfolio";
+---
+<section id="experience" aria-labelledby="job-title">
+    <h2 id="job-title">Experience</h2>
+    <ul class="jobs">
+        {jobs.map(job => (
+            <li>
+                <strong>{job.company}</strong>
+                <span>{job.role}</span>
+                <span>{job.years}</span>
+            </li>
+        ))}
+    </ul>
+</section>
