@@ -1,0 +1,66 @@
+.pixel {image-rendering: pixelated;}
+.desk .intro {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1fr 46%;
+  padding-block: clamp(48px, 5vw, 88px) clamp(64px, 6vw, 102px);
+}
+.scene {width: 100%;}
+.role {display: flex; gap: 11px; align-items: center; color: #565951; font-weight: 520;}
+.role::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  margin-left: 4px;
+  border-radius: 50%;
+  background: #409865;
+  box-shadow: 0 0 0 4px #40986520;
+}
+.desk h1 {
+  margin-block: 12px 21px;
+  font-size: clamp(48px, 5.65vw, 70px);
+  font-weight: 700;
+  letter-spacing: -.06em;
+  word-spacing: .035em;
+  line-height: 1.06;
+}
+.desk .bio {
+  font-size: clamp(18px, 1.65vw, 21px);
+  letter-spacing: -.018em;
+  line-height: 1.55;
+  color: #52534e;
+  max-width: min(94%, 24em);
+}
+.desk .socials {margin-top: 23px;}
+.views {display: flex; padding: 3px; border-radius: 10px;}
+.views label {display: flex; align-items: center; height: 31px; padding-inline: 10px; border-radius: 7px; cursor: pointer;}
+.views label:has(:focus-visible) {outline: 2px solid var(--color-accent);}
+.desk .projects a {grid-template-columns: auto calc(29% - 56px) 1fr auto;}
+.shot {display: none;}
+#projects:has([value="grid"]:checked) {
+  .projects {display: grid; grid-template-columns: repeat(2,1fr); gap: 36px 26px; border: 0;}
+  .projects a {grid-template-columns: 1fr auto; gap: 4px; border: 0; padding: 0;}
+  .projects .pixel {display: none;}
+  .shot {display: block; grid-column: 1/-1; width: 100%; aspect-ratio: 1.72; object-fit: contain; background: #101017; border-radius: 10px; margin-bottom: 12px;}
+  .projects svg {grid-area: 2/2;}
+  .projects a > span {grid-column: 1/-1;}
+}
+@media(max-width: 850px) {
+  .desk .intro {grid-template-columns: 1fr 43%;}
+  .desk h1 {font-size: 5.9vw;}
+}
+@media(max-width: 760px) {
+  .desk .intro {display: flex; flex-direction: column; align-items: start; gap: 30px; padding-block: 32px 42px;}
+  .desk h1 {font-size: min(11.5vw,62px); margin-block: 10px 15px;}
+  .desk .bio {max-width: 29em; font-size: 17px;}
+  .role {font-size: 15px;}
+  .desk .socials {margin-top: 14px;}
+  .scene {width: min(90%,375px); align-self: center;}
+  .desk .projects a {grid-template-columns: auto 1fr auto; gap: 3px 14px;}
+  .desk .projects .pixel {grid-row: 1/3;}
+  .desk .projects a > span {grid-column: 2;}
+  .desk .projects svg {grid-area: 1/3/3/4;}
+}
+@media(max-width: 540px) {
+  #projects:has([value="grid"]:checked) .projects {grid-template-columns: 1fr;}
+}

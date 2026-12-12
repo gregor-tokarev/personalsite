@@ -1,0 +1,34 @@
+---
+import { Image } from "astro:assets";
+import { projects } from "../lib/portfolio";
+import Icon from "./Icon.astro";
+---
+<section id="projects" aria-labelledby="project-title">
+    <div class="section-head">
+        <h2 id="project-title">Projects</h2>
+        <fieldset class="views">
+            <legend class="sr-only">Project layout</legend>
+            {(["list", "grid"] as const).map(view => (
+                <label title={view === "list" ? "List view" : "Grid view"}>
+                    <input class="sr-only" type="radio" name="layout" value={view} checked={view === "list"}/>
+                    <span class="sr-only">{view === "list" ? "List view" : "Grid view"}</span>
+                    <Icon name={view}/>
+                </label>
+            ))}
+        </fieldset>
+    </div>
+    <ul class="projects">
+        {projects.map(t => (
+            <li>
+                <a href={t.link} target="_blank" rel="noopener noreferrer"
+                    data-umami-event="project_click" data-umami-event-project={t.title}>
+                    <Image class="shot" src={t.image} alt="" width={900} format="webp" loading="lazy"/>
+                    <img class="pixel" src={`/art/${t.icon}.png`} width="36" height="36" alt=""/>
+                    <strong>{t.title}<span class="sr-only"> (opens in a new tab)</span></strong>
+                    <span>{t.pitch}</span>
+                    <Icon name="arrow" size={20}/>
+                </a>
+            </li>
+        ))}
+    </ul>
+</section>
