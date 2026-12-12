@@ -1,0 +1,38 @@
+---
+import Base from "./Base.astro";
+import Icon from "../components/Icon.astro";
+import Music from "../components/Music.astro";
+import Posts from "../components/Posts.astro";
+import { getPublishedPosts } from "../lib/posts";
+import { personJsonLd, site, websiteJsonLd } from "../lib/site";
+import "../styles/portfolio.css";
+
+const posts = await getPublishedPosts();
+---
+
+<Base title={site.name} canonicalPath="/"
+    jsonLd={[personJsonLd, websiteJsonLd]}>
+    <div class="portfolio desk" id="top">
+        <header class="mast">
+            <a href="/" class="brand" aria-label="Gregor Tokarev home">
+                <slot name="brand" />
+            </a>
+            <slot name="nav" />
+            <Music />
+        </header>
+        <main id="main">
+            <slot />
+            {posts.length > 0 && (
+                <section class="writing">
+                    <h2>Thoughts</h2>
+                    <Posts posts={posts.slice(0,5)} />
+                    {posts.length > 5 && <a href="/b/" data-umami-event="more_posts_click">All thoughts</a>}
+                </section>
+            )}
+        </main>
+        <footer class="end">
+            <span>© {new Date().getFullYear()} {site.name}</span>
+            <a href="#top">Back to top <Icon name="top" size={16}/></a>
+        </footer>
+    </div>
+</Base>

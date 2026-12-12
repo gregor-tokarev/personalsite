@@ -1,0 +1,57 @@
+<button class="music" type="button" aria-label="Lo-fi music" aria-pressed="false" hidden>
+    <span aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+    <span class="track">Lo-fi off</span>
+</button>
+<audio src="/audio/lofi.mp3" preload="none" loop></audio>
+
+<script>
+    const player = document.querySelector("audio")!;
+    const toggle = document.querySelector<HTMLButtonElement>(".music")!;
+    const track = toggle.querySelector(".track")!;
+    toggle.hidden = false;
+    player.volume = 0.45;
+    function sync() {
+        toggle.setAttribute("aria-pressed", String(!player.paused));
+        track.textContent = player.paused ? "Lo-fi off" : "Lo-fi on";
+    }
+    player.addEventListener("play", sync);
+    player.addEventListener("pause", sync);
+    toggle.addEventListener("click", async () => {
+        if (!player.paused) return player.pause();
+        try {
+            await player.play();
+        } catch {
+            sync();
+            track.textContent = "Retry";
+        }
+    });
+</script>
+
+<style>
+    .music:not([hidden]), .music span:first-child {
+        display: inline-flex;
+        align-items: center;
+    }
+    .music {
+        cursor: pointer;
+        gap: 9px;
+        min-height: 40px;
+        font-weight: 550;
+        font-size: 14px;
+    }
+    .music span:first-child {gap: 2px;}
+    i { width: 2px; height: 7px; background: currentColor; }
+    i:nth-child(2) {height: 13px; animation-delay: -0.4s;}
+    i:nth-child(3) {height: 18px; animation-delay: -0.2s;}
+    i:nth-child(4) {height: 10px; animation-delay: -0.5s;}
+    i:nth-child(5) {height: 5px; animation-delay: -0.3s;}
+    .music[aria-pressed="true"] {color: var(--color-accent);}
+    @media (prefers-reduced-motion: no-preference) {
+        [aria-pressed="true"] i {animation-name: beat; animation-duration: 0.6s; animation-iteration-count: infinite; animation-direction: alternate;}
+        @keyframes beat {from {transform: scaleY(.4)} to {transform: scaleY(1.4)}}
+    }
+    @media(max-width: 680px) {
+        .track {display: none;}
+        .music {justify-content: center; width: 36px;}
+    }
+</style>
