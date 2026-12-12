@@ -1,6 +1,7 @@
 ---
 import "../styles/global.css";
 import { canonicalUrl, site } from "../lib/site";
+import archivoLatin from "@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2?url";
 
 interface Props {
     title: string;
@@ -51,20 +52,7 @@ const serializeJsonLd = (item: Record<string, unknown>) =>
         <meta name="twitter:title" content={title} />
         <meta name="twitter:description" content={description} />
         {imageUrl && <meta name="twitter:image" content={imageUrl} />}
-        <link
-            rel="preload"
-            href="/fonts/cantarell-400-latin.woff2"
-            as="font"
-            type="font/woff2"
-            crossorigin
-        />
-        <link
-            rel="preload"
-            href="/fonts/cantarell-700-latin.woff2"
-            as="font"
-            type="font/woff2"
-            crossorigin
-        />
+        <link rel="preload" href={archivoLatin} as="font" type="font/woff2" crossorigin />
         <title>{title}</title>
         {jsonLdItems.map((item) => (
             <script type="application/ld+json" set:html={serializeJsonLd(item)} />
@@ -75,7 +63,11 @@ const serializeJsonLd = (item: Record<string, unknown>) =>
             data-website-id="fa38c94c-1f3a-45b9-a663-bdbb68f84f2d"
         ></script>
     </head>
-    <body class="min-h-screen bg-bg">
+    <body class="min-h-screen text-ink">
         <slot />
+        <script>
+            import { installKeyboard } from "../lib/keyboard";
+            installKeyboard();
+        </script>
     </body>
 </html>
