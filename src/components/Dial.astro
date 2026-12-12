@@ -1,0 +1,450 @@
+---
+import type { Station } from "../lib/ui";
+
+interface Props {
+    stations: Station[];
+    /** Homepage: the needle follows the scroll. Elsewhere: it rests on one station. */
+    tunedTo?: string;
+    /** Where the needle rests when it is not on any station. */
+    restFreq?: number;
+}
+
+const { stations, tunedTo, restFreq } = Astro.props;
+
+const MIN = 87.5;
+const MAX = 108;
+const pos = (f: number) => `${(((f - MIN) / (MAX - MIN)) * 100).toFixed(3)}%`;
+
+const ticks: { f: number; kind: "major" | "mid" | "minor" }[] = [];
+for (let f = 88; f <= 108; f += 0.5) {
+    ticks.push({ f, kind: f % 2 === 0 ? "major" : Number.isInteger(f) ? "mid" : "minor" });
+}
+
+const resting = stations.find((s) => s.id === tunedTo);
+const startFreq = resting?.freq ?? restFreq ?? stations[0]?.freq ?? 88;
+const startStatic = tunedTo && !resting ? 1 : 0;
+---
+
+<header class="bar" data-dial data-mode={tunedTo ? "fixed" : "scroll"}>
+    <div class="bar-inner">
+        <p class="readout" aria-hidden="true">
+            <span class="unit">FM</span>
+            <span class="lit" data-readout>{startFreq.toFixed(1)}</span>
+        </p>
+
+        <nav class="dial" aria-label="Sections" style={`--pos: ${pos(startFreq)}; --static: ${startStatic}`}>
+            <span class="noise" aria-hidden="true"></span>
+            <span class="scale" aria-hidden="true">
+                {
+                    ticks.map((t) => (
+                        <span class:list={["tick", t.kind]} style={`left: ${pos(t.f)}`}>
+                            {t.kind === "major" && (
+                                <span class:list={["num", t.f % 4 !== 0 && "sparse"]}>{t.f}</span>
+                            )}
+                        </span>
+                    ))
+                }
+                <span class="needle"></span>
+            </span>
+            <ul class="stations">
+                {
+                    stations.map((s) => (
+                        <li style={`left: ${pos(s.freq)}`}>
+                            <a
+                                href={s.href}
+                                class:list={["station", s.id === tunedTo && "tuned"]}
+                                data-station={s.id}
+                                data-freq={s.freq}
+                                aria-current={s.id === tunedTo ? "page" : undefined}
+                                data-umami-event="dial_click"
+                                data-umami-event-station={s.id}
+                            >
+                                {s.label}
+                            </a>
+                        </li>
+                    ))
+                }
+            </ul>
+        </nav>
+
+        <button type="button" class="play" data-play aria-pressed="false" data-umami-event="radio_toggle">
+            <span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+            <span class="play-label">Play lofi</span>
+            <span class="sr-only" data-play-sr>, background music</span>
+        </button>
+        <audio src="/audio/lofi.mp3" preload="none" loop data-audio></audio>
+    </div>
+</header>
+
+<script>
+    const MIN = 87.5;
+    const MAX = 108;
+
+    function setup() {
+        const bar = document.querySelector<HTMLElement>("[data-dial]");
+        if (!bar || bar.dataset.ready) return;
+        bar.dataset.ready = "1";
+
+        const dial = bar.querySelector<HTMLElement>(".dial")!;
+        const readout = bar.querySelector<HTMLElement>("[data-readout]")!;
+        const links = [...bar.querySelectorAll<HTMLAnchorElement>("[data-station]")];
+        const stations = links
+            .map((a) => ({ a, f: Number(a.dataset.freq), el: document.getElementById(a.dataset.station!) }))
+            .filter((s) => s.el);
+
+        const tune = (f: number) => {
+            dial.style.setProperty("--pos", `${((f - MIN) / (MAX - MIN)) * 100}%`);
+            readout.textContent = f.toFixed(1);
+            let nearest = Infinity;
+            for (const s of links) {
+                const d = Math.abs(Number(s.dataset.freq) - f);
+                nearest = Math.min(nearest, d);
+                s.classList.toggle("tuned", d < 0.35);
+            }
+            // between stations the dial hisses a little
+            dial.style.setProperty("--static", Math.min(nearest / 1.6, 1).toFixed(2));
+        };
+
+        if (bar.dataset.mode === "scroll" && stations.length) {
+            let queued = false;
+            const update = () => {
+                queued = false;
+                const probe = window.scrollY + window.innerHeight * 0.3;
+                const atBottom =
+                    window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
+                const tops = stations.map((s) => s.el!.getBoundingClientRect().top + window.scrollY);
+                let f = stations[0].f;
+                if (atBottom) {
+                    f = stations[stations.length - 1].f;
+                } else {
+                    for (let i = 0; i < stations.length; i++) {
+                        const next = stations[i + 1];
+                        if (!next) {
+                            f = stations[i].f;
+                            break;
+                        }
+                        // hold on a station for most of its section, then glide to the next
+                        const start = tops[i];
+                        const end = tops[i + 1];
+                        if (probe < end) {
+                            const hold = start + (end - start) * 0.7;
+                            const t = probe <= hold ? 0 : (probe - hold) / (end - hold);
+                            f = stations[i].f + (next.f - stations[i].f) * Math.max(0, Math.min(1, t));
+                            break;
+                        }
+                    }
+                }
+                tune(f);
+            };
+            const request = () => {
+                if (!queued) {
+                    queued = true;
+                    requestAnimationFrame(update);
+                }
+            };
+            window.addEventListener("scroll", request, { passive: true });
+            window.addEventListener("resize", request);
+            update();
+        }
+
+        // radio
+        const button = bar.querySelector<HTMLButtonElement>("[data-play]")!;
+        const audio = bar.querySelector<HTMLAudioElement>("[data-audio]")!;
+        const label = button.querySelector<HTMLElement>(".play-label")!;
+        audio.volume = 0.6;
+        const sync = () => {
+            const on = !audio.paused;
+            button.setAttribute("aria-pressed", String(on));
+            label.textContent = on ? "Pause" : "Play lofi";
+            bar.classList.toggle("on-air", on);
+        };
+        button.addEventListener("click", () => {
+            if (audio.paused) audio.play().catch(sync);
+            else audio.pause();
+        });
+        audio.addEventListener("play", sync);
+        audio.addEventListener("pause", sync);
+    }
+
+    setup();
+</script>
+
+<style>
+    .bar {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        background: linear-gradient(180deg, #151e44, #0f1736);
+        box-shadow:
+            0 1px 0 rgb(255 255 255 / 0.06) inset,
+            0 -1px 0 rgb(0 0 0 / 0.5) inset,
+            0 10px 30px -12px rgb(0 0 0 / 0.7);
+    }
+    .bar-inner {
+        display: flex;
+        align-items: center;
+        gap: clamp(0.6rem, 2vw, 1.5rem);
+        max-width: 72rem;
+        margin-inline: auto;
+        padding: 0.6rem 1.25rem;
+    }
+    @media (min-width: 40rem) {
+        .bar-inner {
+            padding-inline: 2.5rem;
+        }
+    }
+
+    .readout {
+        display: flex;
+        align-items: baseline;
+        gap: 0.3rem;
+        min-width: 3.6rem;
+        font-family: var(--font-dial);
+        font-weight: 700;
+        line-height: 1;
+        font-variant-numeric: tabular-nums;
+    }
+    .readout .unit {
+        font-size: 0.75rem;
+        color: var(--color-haze);
+    }
+    .readout .lit {
+        font-size: 1.75rem;
+    }
+
+    /* the glass window */
+    .dial {
+        position: relative;
+        flex: 1;
+        height: 3.75rem;
+        border-radius: 6px;
+        background:
+            linear-gradient(180deg, rgb(255 181 71 / 0.08), transparent 45%),
+            radial-gradient(120% 140% at 50% 120%, rgb(255 181 71 / 0.16), transparent 60%),
+            var(--color-glass);
+        box-shadow:
+            inset 0 2px 6px rgb(0 0 0 / 0.7),
+            inset 0 0 0 1px rgb(255 255 255 / 0.05),
+            0 1px 0 rgb(255 255 255 / 0.06);
+        overflow: hidden;
+    }
+    .dial::after {
+        /* reflection on the glass */
+        content: "";
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: linear-gradient(180deg, rgb(255 255 255 / 0.05), transparent 40%);
+    }
+
+    .noise {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        opacity: calc(var(--static) * 0.32);
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 0.8 0 0 0 0 0.6 0 0 0 1.4 -0.35'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+        mix-blend-mode: screen;
+        transition: opacity 120ms linear;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+        .noise {
+            animation: hiss 0.35s steps(4) infinite;
+        }
+    }
+    @keyframes hiss {
+        0% {
+            background-position: 0 0;
+        }
+        25% {
+            background-position: -40px 30px;
+        }
+        50% {
+            background-position: 60px -20px;
+        }
+        75% {
+            background-position: -10px -70px;
+        }
+        100% {
+            background-position: 0 0;
+        }
+    }
+
+    .scale {
+        position: absolute;
+        inset: 0 0.75rem;
+    }
+    .stations {
+        position: absolute;
+        inset: 0 0.75rem;
+    }
+    .tick {
+        position: absolute;
+        bottom: 0;
+        width: 1px;
+        background: rgb(255 181 71 / 0.55);
+        transform: translateX(-50%);
+    }
+    .tick.minor {
+        height: 0.3rem;
+        background: rgb(255 181 71 / 0.3);
+    }
+    .tick.mid {
+        height: 0.45rem;
+    }
+    .tick.major {
+        height: 0.65rem;
+    }
+    .num {
+        position: absolute;
+        bottom: 0.85rem;
+        left: 50%;
+        transform: translateX(-50%);
+        font-family: var(--font-dial);
+        font-size: 0.75rem;
+        font-weight: 600;
+        line-height: 1;
+        color: rgb(255 181 71 / 0.6);
+        font-variant-numeric: tabular-nums;
+    }
+    @media (max-width: 47.99rem) {
+        .num.sparse {
+            display: none;
+        }
+    }
+
+    .stations li {
+        position: absolute;
+        top: 0.35rem;
+        transform: translateX(-50%);
+    }
+    .station {
+        display: block;
+        padding: 0.1rem 0.35rem 0.6rem;
+        font-family: var(--font-dial);
+        font-size: 1.05rem;
+        font-weight: 700;
+        line-height: 1;
+        letter-spacing: 0.02em;
+        color: rgb(241 232 214 / 0.55);
+        white-space: nowrap;
+        transition:
+            color 160ms ease,
+            text-shadow 160ms ease;
+    }
+    @media (max-width: 39.99rem) {
+        .station {
+            padding-inline: 0.2rem;
+            font-size: 0.85rem;
+        }
+    }
+    .station:hover {
+        color: var(--color-paper);
+    }
+    .station.tuned {
+        color: var(--color-glow);
+        text-shadow: 0 0 10px rgb(255 181 71 / 0.6);
+    }
+
+    .needle {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: var(--pos);
+        width: 2px;
+        translate: -50% 0;
+        pointer-events: none;
+        z-index: 2;
+        background: var(--color-needle);
+        box-shadow: 0 0 8px rgb(255 90 60 / 0.75);
+    }
+
+    /* play button */
+    .play {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.55rem;
+        height: 2.75rem;
+        padding: 0 0.95rem;
+        border-radius: 999px;
+        font-family: var(--font-dial);
+        font-size: 1.05rem;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        color: var(--color-paper);
+        background: rgb(255 255 255 / 0.06);
+        box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12);
+        cursor: pointer;
+        transition: background 160ms ease;
+    }
+    .play:hover {
+        background: rgb(255 255 255 / 0.1);
+    }
+    .play:active {
+        scale: 0.97;
+    }
+    .on-air .play {
+        color: var(--color-glow);
+        box-shadow: inset 0 0 0 1px rgb(255 181 71 / 0.45);
+    }
+    @media (max-width: 39.99rem) {
+        .play {
+            width: 2.75rem;
+            padding: 0;
+            justify-content: center;
+        }
+        .play-label {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+            white-space: nowrap;
+        }
+    }
+
+    .eq {
+        display: inline-flex;
+        align-items: end;
+        gap: 2px;
+        height: 0.9rem;
+    }
+    .eq i {
+        width: 3px;
+        height: 30%;
+        border-radius: 1px;
+        background: currentColor;
+    }
+    .eq i:nth-child(2) {
+        height: 60%;
+    }
+    .eq i:nth-child(3) {
+        height: 45%;
+    }
+    .eq i:nth-child(4) {
+        height: 75%;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+        .on-air .eq i {
+            animation: level 0.9s ease-in-out infinite alternate;
+        }
+        .on-air .eq i:nth-child(2) {
+            animation-duration: 0.6s;
+        }
+        .on-air .eq i:nth-child(3) {
+            animation-duration: 0.75s;
+            animation-delay: -0.3s;
+        }
+        .on-air .eq i:nth-child(4) {
+            animation-duration: 0.5s;
+            animation-delay: -0.2s;
+        }
+    }
+    @keyframes level {
+        from {
+            height: 20%;
+        }
+        to {
+            height: 100%;
+        }
+    }
+</style>

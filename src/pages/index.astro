@@ -1,11 +1,13 @@
 ---
-import { Picture } from "astro:assets";
+import { Picture, getImage } from "astro:assets";
 import Base from "../layouts/Base.astro";
+import Dial from "../components/Dial.astro";
 import Posts from "../components/Posts.astro";
 import myPhoto from "../assets/myself/myself.png";
+import sky from "../assets/lofi-cover.jpg";
 import { getPublishedPosts } from "../lib/posts";
 import { personJsonLd, site, websiteJsonLd } from "../lib/site";
-import { link, main, row } from "../lib/ui";
+import { column, link, main, row, sectionTitle, stations } from "../lib/ui";
 
 interface Tool {
     title: string;
@@ -53,6 +55,15 @@ const RECENT_POSTS = 5;
 const posts = await getPublishedPosts();
 const recentPosts = posts.slice(0, RECENT_POSTS);
 const hasMorePosts = posts.length > RECENT_POSTS;
+
+const dialStations = [
+    stations.intro,
+    stations.tools,
+    ...(recentPosts.length ? [stations.thoughts] : []),
+    stations.work,
+].map((s) => ({ ...s, href: `#${s.id}` }));
+
+const skyImage = await getImage({ src: sky, format: "webp", width: 1280, quality: 70 });
 ---
 
 <Base
@@ -61,85 +72,86 @@ const hasMorePosts = posts.length > RECENT_POSTS;
     canonicalPath="/"
     jsonLd={[personJsonLd, websiteJsonLd]}
 >
+    <Dial stations={dialStations} />
+
+    <div class="sky" style={`--sky: url(${skyImage.src})`} aria-hidden="true"></div>
+
     <main id="main" class={main}>
-        <div class="sm:grid sm:grid-cols-[minmax(0,1fr)_9rem] sm:gap-x-10">
-            <Picture
-                src={myPhoto}
-                alt="Gregor Tokarev at a desk of CRT monitors, holding a cup of coffee"
-                formats={["avif"]}
-                fallbackFormat="webp"
-                width={432}
-                height={576}
-                fit="cover"
-                position="top"
-                widths={[144, 208, 288, 432]}
-                sizes="(min-width: 40rem) 144px, 104px"
-                loading="eager"
-                class="photo w-full"
-                pictureAttributes={{
-                    class: "mb-7 block w-26 sm:col-start-2 sm:row-span-3 sm:row-start-1 sm:mt-1.5 sm:mb-0 sm:w-full",
-                }}
-            />
+        <section id="intro" class="intro" aria-labelledby="name">
+            <h1 id="name" class="name">
+                Gregor<br />Tokarev
+            </h1>
+            <p class="role font-dial lit">Software engineer</p>
 
-            <header class="sm:col-start-1">
-                <h1 class="font-bold">{site.name}</h1>
-                <p class="text-muted">Software engineer</p>
-            </header>
+            <figure class="photo">
+                <Picture
+                    src={myPhoto}
+                    alt="Gregor at a desk of CRT monitors, holding a cup of coffee"
+                    formats={["avif"]}
+                    fallbackFormat="webp"
+                    width={560}
+                    height={747}
+                    fit="cover"
+                    position="top"
+                    widths={[240, 360, 560]}
+                    sizes="(min-width: 64rem) 22rem, 40vw"
+                    loading="eager"
+                    class="block h-full w-full object-cover"
+                />
+            </figure>
 
-            <p class="mt-11 mb-4 text-[1.375rem] leading-[1.45] sm:col-start-1">
-                <strong class="font-bold text-accent">I build software that feels instant.</strong>
-                I lead a team whose work saves Russia’s biggest
-                <span class="whitespace-nowrap">e-commerce</span> platform ≈&nbsp;$360M
-                a&nbsp;month, and I make native,
-                <span class="whitespace-nowrap">keyboard-first</span> tools of my own.
-            </p>
+            <div class="say">
+                <p class="text-[1.3rem] leading-[1.5] sm:text-[1.5rem] sm:leading-[1.45]">
+                    <strong class="font-semibold text-glow">I build software that feels instant.</strong>
+                    I lead a team whose work saves Russia’s biggest
+                    <span class="whitespace-nowrap">e-commerce</span> platform ≈&nbsp;$360M a&nbsp;month,
+                    and I make native, <span class="whitespace-nowrap">keyboard-first</span> tools of my own.
+                </p>
+            </div>
 
-            <p class="text-muted sm:col-start-1">
-                Say hello on
-                <a
-                    href="https://x.com/gregortokarev"
-                    target="_blank"
-                    rel="me noopener noreferrer"
-                    data-umami-event="social_click"
-                    data-umami-event-social="twitter"
-                    class:list={[link, "text-fg hover:decoration-accent"]}
-                >
-                    X<span class="sr-only"> (opens in a new tab)</span></a>
-                or
-                <a
-                    href="https://github.com/gregor-tokarev"
-                    target="_blank"
-                    rel="me noopener noreferrer"
-                    data-umami-event="social_click"
-                    data-umami-event-social="github"
-                    class:list={[link, "text-fg hover:decoration-accent"]}
-                >
-                    GitHub<span class="sr-only"> (opens in a new tab)</span></a>.
-            </p>
-        </div>
+            <div class="hello">
+                <p class="text-haze">
+                    Say hello on
+                    <a
+                        href="https://x.com/gregortokarev"
+                        target="_blank"
+                        rel="me noopener noreferrer"
+                        data-umami-event="social_click"
+                        data-umami-event-social="twitter"
+                        class:list={[link, "text-paper"]}
+                    >
+                        X<span class="sr-only"> (opens in a new tab)</span></a>
+                    or
+                    <a
+                        href="https://github.com/gregor-tokarev"
+                        target="_blank"
+                        rel="me noopener noreferrer"
+                        data-umami-event="social_click"
+                        data-umami-event-social="github"
+                        class:list={[link, "text-paper"]}
+                    >
+                        GitHub<span class="sr-only"> (opens in a new tab)</span></a>.
+                </p>
+            </div>
+        </section>
 
-        <section class="mt-17" aria-labelledby="tools-heading">
-            <h2 id="tools-heading" class="mb-[0.6rem] text-muted">Tools</h2>
-            <ul class="group/list">
+        <section id="tools" class="block-gap" aria-labelledby="tools-heading">
+            <h2 id="tools-heading" class={sectionTitle}>Tools</h2>
+            <ul class="mt-8 border-t border-paper/10">
                 {
                     tools.map((t) => (
-                        <li>
+                        <li class="border-b border-paper/10">
                             <a
                                 href={t.link}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 data-umami-event="project_click"
                                 data-umami-event-project={t.title}
-                                class:list={[
-                                    row,
-                                    "group transition-opacity duration-200 group-hover/list:not-hover:opacity-50",
-                                ]}
+                                class="tool group"
                             >
-                                <span>
-                                    <span class:list={[link, "group-hover:decoration-accent"]}>{t.title}</span>
-                                    <span class="sr-only"> (opens in a new tab)</span>
-                                </span>
-                                <span class="text-muted">{t.pitch}</span>
+                                <span class="tool-title">{t.title}</span>
+                                <span class="tool-pitch">{t.pitch}</span>
+                                <span class="sr-only"> (opens in a new tab)</span>
                             </a>
                         </li>
                     ))
@@ -149,8 +161,8 @@ const hasMorePosts = posts.length > RECENT_POSTS;
 
         {
             recentPosts.length > 0 && (
-                <section class="mt-17" aria-labelledby="thoughts-heading">
-                    <h2 id="thoughts-heading" class="mb-[0.6rem] text-muted">
+                <section id="thoughts" class:list={[column, "block-gap"]} aria-labelledby="thoughts-heading">
+                    <h2 id="thoughts-heading" class:list={[sectionTitle, "mb-6"]}>
                         Thoughts
                     </h2>
                     <Posts posts={recentPosts} />
@@ -160,9 +172,9 @@ const hasMorePosts = posts.length > RECENT_POSTS;
                             <a
                                 href="/b/"
                                 data-umami-event="more_posts_click"
-                                class:list={[link, "justify-self-start hover:decoration-accent"]}
+                                class:list={[link, "justify-self-start"]}
                             >
-                                All thoughts →
+                                All thoughts
                             </a>
                         </p>
                     )}
@@ -170,14 +182,14 @@ const hasMorePosts = posts.length > RECENT_POSTS;
             )
         }
 
-        <section class="mt-17" aria-labelledby="work-heading">
-            <h2 id="work-heading" class="mb-[0.6rem] text-muted">Work</h2>
+        <section id="work" class:list={[column, "block-gap"]} aria-labelledby="work-heading">
+            <h2 id="work-heading" class:list={[sectionTitle, "mb-6"]}>Work</h2>
             <ul>
                 {
                     jobs.map((j) => (
                         <li class={row}>
                             <span>{j.company}</span>
-                            <span class="text-muted">
+                            <span class="text-haze">
                                 {j.role}, {j.years}
                             </span>
                         </li>
@@ -189,17 +201,146 @@ const hasMorePosts = posts.length > RECENT_POSTS;
 </Base>
 
 <style>
-    /* green monochrome so the page stays at three colours; full colour on hover */
+    .sky {
+        position: absolute;
+        inset: 0 0 auto;
+        height: min(56rem, 120vh);
+        z-index: -1;
+        background: var(--sky) center top / cover no-repeat;
+        opacity: 0.45;
+        mask-image: linear-gradient(180deg, black 20%, transparent 100%);
+        pointer-events: none;
+    }
+    main {
+        position: relative;
+    }
+
+    .intro {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(8rem, 46%);
+        grid-template-areas:
+            "name name"
+            "role photo"
+            "hello photo"
+            "say say";
+        grid-template-rows: auto auto 1fr auto;
+        column-gap: 1.25rem;
+        padding-top: clamp(3rem, 10vh, 7rem);
+    }
+    .name {
+        grid-area: name;
+        font-family: var(--font-dial);
+        font-weight: 800;
+        font-size: clamp(5rem, 24vw, 12.5rem);
+        line-height: 0.82;
+        letter-spacing: -0.005em;
+        color: var(--color-paper);
+    }
+    .role {
+        grid-area: role;
+        align-self: start;
+        margin-top: 1.25rem;
+        font-size: clamp(1.5rem, 5vw, 2.25rem);
+        font-weight: 600;
+        line-height: 1;
+    }
     .photo {
-        filter: grayscale(1) sepia(0.6) hue-rotate(70deg) saturate(0.8) brightness(0.92);
-        transition: filter 500ms ease;
+        grid-area: photo;
+        position: relative;
+        aspect-ratio: 3 / 4;
+        margin-top: 1.25rem;
+        overflow: hidden;
+        border-radius: 4px;
+        /* duotone: midnight shadows, amber lights */
+        background: var(--color-glow);
+        box-shadow: 0 30px 60px -30px rgb(0 0 0 / 0.9);
     }
-    .photo:hover {
-        filter: none;
+    .photo :global(img) {
+        filter: grayscale(1) contrast(1.15) brightness(1.05);
+        mix-blend-mode: multiply;
     }
-    @media (prefers-reduced-motion: reduce) {
-        .photo {
-            transition: none;
+    .photo::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: #1b2558;
+        mix-blend-mode: lighten;
+        pointer-events: none;
+    }
+    .say {
+        grid-area: say;
+        max-width: 40rem;
+        margin-top: 2.5rem;
+    }
+    .hello {
+        grid-area: hello;
+        align-self: end;
+        max-width: 9rem;
+    }
+
+    @media (min-width: 64rem) {
+        .intro {
+            grid-template-columns: minmax(0, 1fr) 22rem;
+            grid-template-rows: auto auto auto 1fr;
+            grid-template-areas:
+                "name photo"
+                "role photo"
+                "say photo"
+                "hello photo";
+            column-gap: 4rem;
         }
+        .photo {
+            margin-top: 0.75rem;
+        }
+        .say {
+            margin-top: 3rem;
+        }
+        .hello {
+            align-self: start;
+            max-width: none;
+            margin-top: 1.25rem;
+        }
+    }
+
+    .block-gap {
+        margin-top: clamp(6rem, 14vh, 9rem);
+    }
+
+    .tool {
+        display: grid;
+        gap: 0.25rem 2rem;
+        padding: 1.1rem 0 1.2rem;
+    }
+    @media (min-width: 48rem) {
+        .tool {
+            display: flex;
+            align-items: baseline;
+        }
+        .tool-title {
+            flex: 0 0 50%;
+        }
+    }
+    .tool-title {
+        font-family: var(--font-dial);
+        font-size: clamp(2.25rem, 6vw, 3.5rem);
+        font-weight: 700;
+        line-height: 1;
+        color: var(--color-paper);
+        transition:
+            color 160ms ease,
+            text-shadow 160ms ease;
+    }
+    .tool-pitch {
+        color: var(--color-haze);
+        transition: color 160ms ease;
+    }
+    .tool:hover .tool-title,
+    .tool:focus-visible .tool-title {
+        color: var(--color-glow);
+        text-shadow: 0 0 18px rgb(255 181 71 / 0.45);
+    }
+    .tool:hover .tool-pitch,
+    .tool:focus-visible .tool-pitch {
+        color: var(--color-paper);
     }
 </style>
