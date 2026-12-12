@@ -1,12 +1,13 @@
 ---
 import Base from "../../layouts/Base.astro";
-import Masthead from "../../components/Masthead.astro";
+import Dial from "../../components/Dial.astro";
 import Posts from "../../components/Posts.astro";
 import { getPublishedPosts } from "../../lib/posts";
-import { main } from "../../lib/ui";
+import { column, main, stations } from "../../lib/ui";
 
 const posts = await getPublishedPosts();
 const hasPosts = posts.length > 0;
+const dialStations = [stations.intro, stations.tools, { ...stations.thoughts, href: "/b/" }, stations.work];
 ---
 
 <Base
@@ -15,16 +16,18 @@ const hasPosts = posts.length > 0;
     canonicalPath="/b/"
     noindex={!hasPosts}
 >
+    <Dial stations={dialStations} tunedTo="thoughts" />
+
     <main id="main" class={main}>
-        <Masthead />
+        <div class={column}>
+            <header class="pt-[clamp(3rem,10vh,6rem)]">
+                <h1 class="font-dial text-[4.5rem] leading-[0.85] font-extrabold sm:text-[6.5rem]">Thoughts</h1>
+                <p class="mt-4 text-haze">Notes on software engineering, tools, and product craft.</p>
+            </header>
 
-        <header class="mt-11">
-            <h1 class="text-[1.375rem] leading-[1.45] font-bold text-accent">Thoughts</h1>
-            <p class="mt-1 text-muted">Notes on software engineering, tools, and product craft.</p>
-        </header>
-
-        <div class="mt-10">
-            {hasPosts ? <Posts posts={posts} descriptions /> : <p class="text-muted">Nothing is published yet.</p>}
+            <div class="mt-12">
+                {hasPosts ? <Posts posts={posts} descriptions /> : <p class="text-haze">Nothing is published yet.</p>}
+            </div>
         </div>
     </main>
 </Base>

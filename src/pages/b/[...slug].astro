@@ -1,10 +1,10 @@
 ---
 import { render } from "astro:content";
 import Base from "../../layouts/Base.astro";
-import Masthead from "../../components/Masthead.astro";
+import Dial from "../../components/Dial.astro";
 import { getPublishedPosts, longDate } from "../../lib/posts";
 import { canonicalUrl } from "../../lib/site";
-import { link, main } from "../../lib/ui";
+import { column, link, main, stations } from "../../lib/ui";
 
 export async function getStaticPaths() {
     const posts = await getPublishedPosts();
@@ -18,6 +18,7 @@ const { post } = Astro.props;
 const { Content } = await render(post);
 const canonicalPath = `/b/${post.id}/`;
 const url = canonicalUrl(canonicalPath);
+const dialStations = [stations.intro, stations.tools, { ...stations.thoughts, href: "/b/" }, stations.work];
 const articleJsonLd = {
     "@context": "https://schema.org",
     "@type": "BlogPosting",
@@ -46,40 +47,33 @@ const articleJsonLd = {
     type="article"
     jsonLd={articleJsonLd}
 >
-    <main id="main" class={main}>
-        <Masthead />
+    <Dial stations={dialStations} tunedTo="thoughts" />
 
-        <article>
-            <header class="mt-11">
-                <p class="text-muted tabular-nums">
-                    <time datetime={post.data.date.toISOString()}>
-                        {longDate.format(post.data.date)}
-                    </time>
-                    {post.data.category && <span> · {post.data.category}</span>}
+    <main id="main" class={main}>
+        <article class={column}>
+            <header class="pt-[clamp(3rem,10vh,6rem)]">
+                <p class="text-haze tabular-nums">
+                    <time datetime={post.data.date.toISOString()}>{longDate.format(post.data.date)}</time>{
+                        post.data.category && <span>, {post.data.category}</span>
+                    }
                 </p>
                 <h1
-                    class="mt-1 text-[1.375rem] leading-[1.45] font-bold text-accent"
+                    class="mt-3 font-dial text-[2.75rem] leading-[0.95] font-extrabold sm:text-[3.75rem]"
                     transition:name={`post-title-${post.id}`}
                 >
                     {post.data.title}
                 </h1>
-                <p class="mt-3 text-muted">{post.data.description}</p>
+                <p class="mt-5 text-[1.1875rem] leading-[1.5] text-haze">{post.data.description}</p>
             </header>
 
-            <div class="post-body mt-10">
+            <div class="post-body mt-12">
                 <Content />
             </div>
-        </article>
 
-        <footer class="mt-17">
-            <a
-                href="/b/"
-                data-umami-event="more_posts_click"
-                class:list={[link, "hover:decoration-accent"]}
-            >
-                ←&nbsp;All thoughts
-            </a>
-        </footer>
+            <footer class="mt-16">
+                <a href="/b/" data-umami-event="more_posts_click" class={link}>All thoughts</a>
+            </footer>
+        </article>
     </main>
 
     <script>
@@ -148,30 +142,33 @@ const articleJsonLd = {
         .post-body h2,
         .post-body h3 {
             font-weight: 700;
-            color: var(--color-fg);
-            scroll-margin-top: 2rem;
+            color: var(--color-paper);
+            scroll-margin-top: 6rem;
+            font-family: var(--font-dial);
+            letter-spacing: 0.01em;
         }
         .post-body h2 {
-            font-size: 1.25rem;
-            line-height: 1.45;
-            margin-top: 3rem;
+            font-size: 2rem;
+            line-height: 1.05;
+            margin-top: 3.5rem;
         }
         .post-body h3 {
-            font-size: 1.0625rem;
-            margin-top: 2.25rem;
+            font-size: 1.5rem;
+            line-height: 1.1;
+            margin-top: 2.5rem;
         }
         .post-body a {
             text-decoration: underline;
-            text-decoration-color: color-mix(in oklab, var(--color-accent) 50%, transparent);
+            text-decoration-color: color-mix(in oklab, var(--color-glow) 50%, transparent);
             text-decoration-thickness: 1.5px;
             text-underline-offset: 3px;
             transition: text-decoration-color 200ms;
         }
         .post-body a:hover {
-            text-decoration-color: var(--color-accent);
+            text-decoration-color: var(--color-glow);
         }
         .post-body blockquote {
-            border-left: 2px solid color-mix(in oklab, var(--color-accent) 45%, transparent);
+            border-left: 2px solid color-mix(in oklab, var(--color-glow) 45%, transparent);
             padding-left: 1.25rem;
         }
         .post-body ul,
@@ -188,12 +185,12 @@ const articleJsonLd = {
             margin-top: 0.4em;
         }
         .post-body li::marker {
-            color: var(--color-muted);
+            color: var(--color-haze);
         }
         .post-body code {
             font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
             font-size: 0.92em;
-            background: color-mix(in oklab, var(--color-fg) 8%, transparent);
+            background: color-mix(in oklab, var(--color-paper) 8%, transparent);
             padding: 0.1em 0.35em;
             border-radius: 4px;
         }
@@ -204,7 +201,8 @@ const articleJsonLd = {
             overflow-x: auto;
             font-size: 0.9rem;
             line-height: 1.55;
-            background: color-mix(in oklab, var(--color-bg) 70%, black) !important;
+            background: var(--color-glass) !important;
+            box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06);
         }
         .post-body pre code {
             background: transparent;
@@ -231,18 +229,18 @@ const articleJsonLd = {
         .post-body th {
             font-weight: 400;
             text-align: start;
-            color: var(--color-muted);
-            border-bottom: 1px solid color-mix(in oklab, var(--color-fg) 20%, transparent);
+            color: var(--color-haze);
+            border-bottom: 1px solid color-mix(in oklab, var(--color-paper) 20%, transparent);
         }
         .post-body td {
-            border-bottom: 1px solid color-mix(in oklab, var(--color-fg) 8%, transparent);
+            border-bottom: 1px solid color-mix(in oklab, var(--color-paper) 8%, transparent);
         }
         .post-body tr:last-child td {
             border-bottom: 0;
         }
         .post-body hr {
             border: 0;
-            border-top: 1px solid color-mix(in oklab, var(--color-fg) 15%, transparent);
+            border-top: 1px solid color-mix(in oklab, var(--color-paper) 15%, transparent);
             margin-block: 2.5rem;
         }
         .post-body img {
@@ -260,9 +258,9 @@ const articleJsonLd = {
             width: 28px;
             height: 28px;
             border-radius: 6px;
-            color: var(--color-muted);
-            background: color-mix(in oklab, var(--color-fg) 8%, transparent);
-            border: 1px solid color-mix(in oklab, var(--color-fg) 12%, transparent);
+            color: var(--color-haze);
+            background: color-mix(in oklab, var(--color-paper) 8%, transparent);
+            border: 1px solid color-mix(in oklab, var(--color-paper) 12%, transparent);
             cursor: pointer;
             opacity: 0;
             transition:
@@ -276,16 +274,16 @@ const articleJsonLd = {
             opacity: 1;
         }
         .code-copy-btn:hover {
-            color: var(--color-fg);
-            background: color-mix(in oklab, var(--color-fg) 14%, transparent);
+            color: var(--color-paper);
+            background: color-mix(in oklab, var(--color-paper) 14%, transparent);
         }
         .code-copy-btn:active {
             transform: scale(0.94);
         }
         .code-copy-btn[data-copied] {
             opacity: 1;
-            color: var(--color-accent);
-            border-color: color-mix(in oklab, var(--color-accent) 40%, transparent);
+            color: var(--color-glow);
+            border-color: color-mix(in oklab, var(--color-glow) 40%, transparent);
         }
         .code-copy-btn[data-copied] svg {
             animation: copy-check-bounce 320ms cubic-bezier(0.34, 1.4, 0.64, 1);
