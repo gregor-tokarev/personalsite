@@ -1,10 +1,18 @@
-// Class strings shared by every page so the blog and the homepage stay one design.
-
-export const main =
-  "mx-auto max-w-[41rem] px-6 pt-[clamp(4rem,17vh,9.5rem)] pb-32 text-[1.0625rem] leading-[1.6] text-fg";
+// Class strings and document metadata shared by every page so the blog and the homepage stay one design.
 
 export const link =
-  "underline decoration-accent/50 decoration-[1.5px] underline-offset-[3px] transition-colors duration-200";
+  "text-trace underline decoration-trace/35 decoration-[1.5px] underline-offset-[3px] transition-colors duration-150 hover:decoration-trace";
 
-export const row =
-  "grid gap-x-6 py-[0.55rem] sm:grid-cols-[12.25rem_minmax(0,1fr)] sm:py-[0.35rem]";
+export const partNumber = "GT-1";
+
+const built = new Date();
+
+/** The sheet is revised every time the site is rebuilt. */
+export const revision = new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric" }).format(
+  built,
+);
+
+export const thisYear = built.getFullYear();
+
+/** Application note numbers follow publishing order, oldest first. */
+export const noteNumber = (index: number) => `AN-${String(index + 1).padStart(3, "0")}`;

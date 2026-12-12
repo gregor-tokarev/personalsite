@@ -1,0 +1,54 @@
+---
+import { site } from "../lib/site";
+import { link, partNumber, revision, thisYear } from "../lib/ui";
+
+interface Props {
+    /** What this document is, shown in the running header. */
+    doc: string;
+    home?: boolean;
+}
+
+const { doc, home = false } = Astro.props;
+---
+
+<div class="sheet mx-auto w-full max-w-[60rem] bg-paper sm:my-10 lg:my-16">
+    <header class="running condensed flex items-baseline justify-between gap-4 border-b-[1.5px] border-ink px-5 pt-5 pb-2 text-[0.875rem] sm:px-12 sm:pt-8">
+        {
+            home ? (
+                <span class="font-semibold">{partNumber}</span>
+            ) : (
+                <a href="/" class="font-semibold hover:text-trace" data-umami-event="blog_back_click">
+                    {partNumber}
+                    <span class="font-normal text-dim"> {site.name}</span>
+                </a>
+            )
+        }
+        <span class="text-dim">{doc}, revised {revision}</span>
+    </header>
+
+    <div class="px-5 pt-8 pb-14 sm:px-12 sm:pt-10 sm:pb-16">
+        <slot />
+    </div>
+
+    <footer class="condensed flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-t border-rule px-5 py-4 text-[0.875rem] text-dim sm:px-12">
+        <a
+            href="https://x.com/gregortokarev"
+            target="_blank"
+            rel="noopener noreferrer"
+            data-umami-event="social_click"
+            data-umami-event-social="twitter"
+            class={link}
+        >
+            Submit document feedback<span class="sr-only"> (opens in a new tab)</span></a
+        >
+        <span>© {thisYear} {site.name}</span>
+    </footer>
+</div>
+
+<style>
+    .sheet {
+        box-shadow:
+            0 1px 2px rgb(20 30 50 / 0.08),
+            0 18px 40px -20px rgb(20 30 50 / 0.25);
+    }
+</style>

@@ -1,14 +1,16 @@
 ---
 import { Picture } from "astro:assets";
 import Base from "../layouts/Base.astro";
-import Posts from "../components/Posts.astro";
+import Sheet from "../components/Sheet.astro";
+import SectionTitle from "../components/SectionTitle.astro";
 import myPhoto from "../assets/myself/myself.png";
-import { getPublishedPosts } from "../lib/posts";
+import { getPublishedPosts, shortDate } from "../lib/posts";
 import { personJsonLd, site, websiteJsonLd } from "../lib/site";
-import { link, main, row } from "../lib/ui";
+import { link, noteNumber, partNumber, thisYear } from "../lib/ui";
 
 interface Tool {
     title: string;
+    pin: string;
     pitch: string;
     link: string;
 }
@@ -16,21 +18,25 @@ interface Tool {
 const tools: Tool[] = [
     {
         title: "Request Eagle",
+        pin: "REQ_EAGLE",
         pitch: "An API client that opens in 0.2 seconds.",
         link: "https://requesteagle.tokarev.work",
     },
     {
         title: "skillsui",
+        pin: "SKILLSUI",
         pitch: "Your skills.sh skills, managed from the terminal.",
         link: "https://github.com/gregor-tokarev/skillsui",
     },
     {
         title: "voxfusion",
+        pin: "VOXFUSION",
         pitch: "You talk. It types. In any Mac app.",
         link: "https://voxfusion.io",
     },
     {
         title: "YouTrack TUI",
+        pin: "YT_TUI",
         pitch: "YouTrack, without leaving the terminal.",
         link: "https://github.com/gregor-tokarev/youtracktui",
     },
@@ -39,20 +45,86 @@ const tools: Tool[] = [
 interface Job {
     company: string;
     role: string;
-    years: string;
+    from: number;
+    to?: number;
 }
 
 const jobs: Job[] = [
-    { company: "Wildberries", role: "Team lead", years: "2024 – now" },
-    { company: "Social Investment Fund", role: "Senior frontend engineer", years: "2022 – 2024" },
-    { company: "Kostylworks", role: "Frontend engineer", years: "2021 – 2022" },
-    { company: "Dabster", role: "Frontend engineer", years: "2020 – 2021" },
+    { company: "Dabster", role: "Frontend engineer", from: 2020, to: 2021 },
+    { company: "Kostylworks", role: "Frontend engineer", from: 2021, to: 2022 },
+    { company: "Social Investment Fund", role: "Senior frontend engineer", from: 2022, to: 2024 },
+    { company: "Wildberries", role: "Team lead", from: 2024 },
 ];
 
-const RECENT_POSTS = 5;
 const posts = await getPublishedPosts();
-const recentPosts = posts.slice(0, RECENT_POSTS);
-const hasMorePosts = posts.length > RECENT_POSTS;
+const notes = posts.slice(0, 5).map((p, i) => ({ post: p, number: noteNumber(posts.length - 1 - i) }));
+const hasMoreNotes = posts.length > notes.length;
+
+// ---- pinout: DIP-8, pins 1–4 down the left, 5–8 up the right
+type PinType = "O" | "I/O" | "P" | "NC";
+interface Pin {
+    n: number;
+    name: string;
+    type: PinType;
+    description: string;
+    href?: string;
+    external?: boolean;
+    event?: Record<string, string>;
+}
+
+const pins: Pin[] = [
+    ...tools.map((t, i) => ({
+        n: i + 1,
+        name: t.pin,
+        type: "O" as const,
+        description: `${t.title}. ${t.pitch}`,
+        href: t.link,
+        external: true,
+        event: { "data-umami-event": "project_click", "data-umami-event-project": t.title },
+    })),
+    posts.length
+        ? {
+              n: 5,
+              name: "NOTES",
+              type: "O" as const,
+              description: "Application notes. Writing on engineering, tools, and product craft.",
+              href: "/b/",
+              event: { "data-umami-event": "more_posts_click" },
+          }
+        : { n: 5, name: "NC", type: "NC" as const, description: "Not connected." },
+    {
+        n: 6,
+        name: "GITHUB",
+        type: "I/O",
+        description: "Source code and issues for every tool above.",
+        href: "https://github.com/gregor-tokarev",
+        external: true,
+        event: { "data-umami-event": "social_click", "data-umami-event-social": "github" },
+    },
+    {
+        n: 7,
+        name: "X",
+        type: "I/O",
+        description: "Say hello.",
+        href: "https://x.com/gregortokarev",
+        external: true,
+        event: { "data-umami-event": "social_click", "data-umami-event-social": "twitter" },
+    },
+    { n: 8, name: "VCC", type: "P", description: "Supply. Coffee, kept topped up." },
+];
+
+const PIN_Y = [46, 94, 142, 190];
+const pinGeometry = (n: number) =>
+    n <= 4 ? { side: "left" as const, y: PIN_Y[n - 1] } : { side: "right" as const, y: PIN_Y[8 - n] };
+
+// ---- timing diagram
+const START = 2020;
+const END = thisYear + 1;
+const SPAN = END - START;
+const years = Array.from({ length: SPAN }, (_, i) => START + i);
+const pct = (year: number) => `${(((year - START) / SPAN) * 100).toFixed(3)}%`;
+
+const experience = thisYear - START;
 ---
 
 <Base
@@ -61,145 +133,576 @@ const hasMorePosts = posts.length > RECENT_POSTS;
     canonicalPath="/"
     jsonLd={[personJsonLd, websiteJsonLd]}
 >
-    <main id="main" class={main}>
-        <div class="sm:grid sm:grid-cols-[minmax(0,1fr)_9rem] sm:gap-x-10">
-            <Picture
-                src={myPhoto}
-                alt="Gregor Tokarev at a desk of CRT monitors, holding a cup of coffee"
-                formats={["avif"]}
-                fallbackFormat="webp"
-                width={432}
-                height={576}
-                fit="cover"
-                position="top"
-                widths={[144, 208, 288, 432]}
-                sizes="(min-width: 40rem) 144px, 104px"
-                loading="eager"
-                class="photo w-full"
-                pictureAttributes={{
-                    class: "mb-7 block w-26 sm:col-start-2 sm:row-span-3 sm:row-start-1 sm:mt-1.5 sm:mb-0 sm:w-full",
-                }}
-            />
+    <main id="main">
+        <Sheet doc={`${partNumber} datasheet`} home>
+            <div class="title-block">
+                <h1 class="text-[2.5rem] leading-[1.05] font-semibold tracking-[-0.01em] sm:text-[3.25rem]">
+                    {site.name}
+                </h1>
+                <p class="condensed mt-2 text-[1.25rem] leading-snug text-dim sm:text-[1.5rem]">
+                    {partNumber} low-latency, keyboard-first software engineer
+                </p>
+            </div>
 
-            <header class="sm:col-start-1">
-                <h1 class="font-bold">{site.name}</h1>
-                <p class="text-muted">Software engineer</p>
-            </header>
-
-            <p class="mt-11 mb-4 text-[1.375rem] leading-[1.45] sm:col-start-1">
-                <strong class="font-bold text-accent">I build software that feels instant.</strong>
-                I lead a team whose work saves Russia’s biggest
-                <span class="whitespace-nowrap">e-commerce</span> platform ≈&nbsp;$360M
-                a&nbsp;month, and I make native,
-                <span class="whitespace-nowrap">keyboard-first</span> tools of my own.
-            </p>
-
-            <p class="text-muted sm:col-start-1">
-                Say hello on
-                <a
-                    href="https://x.com/gregortokarev"
-                    target="_blank"
-                    rel="me noopener noreferrer"
-                    data-umami-event="social_click"
-                    data-umami-event-social="twitter"
-                    class:list={[link, "text-fg hover:decoration-accent"]}
-                >
-                    X<span class="sr-only"> (opens in a new tab)</span></a>
-                or
-                <a
-                    href="https://github.com/gregor-tokarev"
-                    target="_blank"
-                    rel="me noopener noreferrer"
-                    data-umami-event="social_click"
-                    data-umami-event-social="github"
-                    class:list={[link, "text-fg hover:decoration-accent"]}
-                >
-                    GitHub<span class="sr-only"> (opens in a new tab)</span></a>.
-            </p>
-        </div>
-
-        <section class="mt-17" aria-labelledby="tools-heading">
-            <h2 id="tools-heading" class="mb-[0.6rem] text-muted">Tools</h2>
-            <ul class="group/list">
-                {
-                    tools.map((t) => (
-                        <li>
-                            <a
-                                href={t.link}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                data-umami-event="project_click"
-                                data-umami-event-project={t.title}
-                                class:list={[
-                                    row,
-                                    "group transition-opacity duration-200 group-hover/list:not-hover:opacity-50",
-                                ]}
-                            >
-                                <span>
-                                    <span class:list={[link, "group-hover:decoration-accent"]}>{t.title}</span>
-                                    <span class="sr-only"> (opens in a new tab)</span>
-                                </span>
-                                <span class="text-muted">{t.pitch}</span>
-                            </a>
-                        </li>
-                    ))
-                }
-            </ul>
-        </section>
-
-        {
-            recentPosts.length > 0 && (
-                <section class="mt-17" aria-labelledby="thoughts-heading">
-                    <h2 id="thoughts-heading" class="mb-[0.6rem] text-muted">
-                        Thoughts
-                    </h2>
-                    <Posts posts={recentPosts} />
-                    {hasMorePosts && (
-                        <p class={row}>
-                            <span class="hidden sm:block" aria-hidden="true" />
-                            <a
-                                href="/b/"
-                                data-umami-event="more_posts_click"
-                                class:list={[link, "justify-self-start hover:decoration-accent"]}
-                            >
-                                All thoughts →
-                            </a>
-                        </p>
-                    )}
+            <div class="mt-10 grid gap-x-10 gap-y-8 sm:grid-cols-2">
+                <section aria-labelledby="features">
+                    <SectionTitle n="1" id="features">Features</SectionTitle>
+                    <ul class="bullets mt-3">
+                        <li>Leads a team at Wildberries, Russia’s biggest e-commerce platform</li>
+                        <li>Team’s work saves the platform ≈&nbsp;$360M a&nbsp;month</li>
+                        <li>Builds native, keyboard-first tools of his own</li>
+                        <li>Frontend and full-stack engineering since {START}</li>
+                    </ul>
                 </section>
-            )
-        }
+                <section aria-labelledby="applications">
+                    <SectionTitle n="2" id="applications">Applications</SectionTitle>
+                    <ul class="bullets mt-3">
+                        <li>Developer tools that open instantly</li>
+                        <li>Terminal user interfaces</li>
+                        <li>Voice input on macOS</li>
+                        <li>Large-scale e-commerce frontends</li>
+                    </ul>
+                </section>
+            </div>
 
-        <section class="mt-17" aria-labelledby="work-heading">
-            <h2 id="work-heading" class="mb-[0.6rem] text-muted">Work</h2>
-            <ul>
-                {
-                    jobs.map((j) => (
-                        <li class={row}>
-                            <span>{j.company}</span>
-                            <span class="text-muted">
-                                {j.role}, {j.years}
+            <section class="mt-10" aria-labelledby="description">
+                <SectionTitle n="3" id="description">Description</SectionTitle>
+                <div class="mt-4 grid gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_23rem]">
+                    <div class="max-w-[36rem]">
+                        <p class="text-[1.1875rem] leading-[1.55]">
+                            <strong class="font-semibold">I build software that feels instant.</strong>
+                            I lead a team whose work saves Russia’s biggest
+                            <span class="whitespace-nowrap">e-commerce</span> platform ≈&nbsp;$360M a&nbsp;month,
+                            and I make native, <span class="whitespace-nowrap">keyboard-first</span> tools of my
+                            own.
+                        </p>
+                        <p class="mt-4 text-dim">
+                            Say hello on
+                            <a
+                                href="https://x.com/gregortokarev"
+                                target="_blank"
+                                rel="me noopener noreferrer"
+                                data-umami-event="social_click"
+                                data-umami-event-social="twitter"
+                                class={link}
+                            >
+                                X<span class="sr-only"> (opens in a new tab)</span></a>
+                            or
+                            <a
+                                href="https://github.com/gregor-tokarev"
+                                target="_blank"
+                                rel="me noopener noreferrer"
+                                data-umami-event="social_click"
+                                data-umami-event-social="github"
+                                class={link}
+                            >
+                                GitHub<span class="sr-only"> (opens in a new tab)</span></a>.
+                        </p>
+                    </div>
+
+                    <figure>
+                        <div class="callouts">
+                            <Picture
+                                src={myPhoto}
+                                alt="Gregor at a desk of CRT monitors, holding a cup of coffee, one hand on the keyboard"
+                                formats={["avif"]}
+                                fallbackFormat="webp"
+                                width={440}
+                                height={660}
+                                fit="cover"
+                                position="top"
+                                widths={[220, 330, 440]}
+                                sizes="(min-width: 64rem) 14rem, 60vw"
+                                loading="eager"
+                                class="photo"
+                            />
+                            <svg class="leaders" viewBox="0 0 100 93" preserveAspectRatio="none" aria-hidden="true">
+                                <line x1="28" y1="46.5" x2="66" y2="46.5"></line>
+                                <line x1="18" y1="74.5" x2="66" y2="74.5"></line>
+                            </svg>
+                            <span class="dot" style="left: 28%; top: 50%"></span>
+                            <span class="dot" style="left: 18%; top: 80.1%"></span>
+                            <span class="label" style="top: 50%">Coffee<br /><small>supply, see pin 8</small></span>
+                            <span class="label" style="top: 80.1%">Keyboard<br /><small>primary input</small></span>
+                        </div>
+                        <figcaption class="condensed mt-3 text-[0.875rem] text-dim">
+                            <span class="font-semibold text-ink">Figure 1.</span> Typical application
+                        </figcaption>
+                    </figure>
+                </div>
+            </section>
+
+            <section class="mt-14" aria-labelledby="pins">
+                <SectionTitle n="4" id="pins">Pin configuration and functions</SectionTitle>
+                <div class="pinout mt-6 grid items-start gap-x-10 gap-y-6 lg:grid-cols-[24rem_minmax(0,1fr)]">
+                    <figure>
+                        <svg class="chip w-full" viewBox="0 0 360 236" role="img" aria-labelledby="chip-title">
+                            <title id="chip-title">
+                                {partNumber} in an eight-pin package. Each pin links to the item in the table.
+                            </title>
+                            <path class="body" d="M130 10 H166 A14 14 0 0 0 194 10 H230 V226 H130 Z"></path>
+                            <circle cx="143" cy="24" r="3.5" class="pin1"></circle>
+                            <text x="180" y="118" class="part" transform="rotate(-90 180 118)">{partNumber}</text>
+                            {
+                                pins.map((p) => {
+                                    const g = pinGeometry(p.n);
+                                    const left = g.side === "left";
+                                    const inner = (
+                                        <>
+                                            <rect class="lead" x={left ? 110 : 230} y={g.y - 5} width="20" height="10" />
+                                            <text
+                                                class="pin-n"
+                                                x={left ? 137 : 223}
+                                                y={g.y + 4}
+                                                text-anchor={left ? "start" : "end"}
+                                            >
+                                                {p.n}
+                                            </text>
+                                            <text
+                                                class="pin-name"
+                                                x={left ? 104 : 256}
+                                                y={g.y + 4.5}
+                                                text-anchor={left ? "end" : "start"}
+                                            >
+                                                {p.name}
+                                            </text>
+                                        </>
+                                    );
+                                    return p.href ? (
+                                        <a
+                                            href={p.href}
+                                            class={`pin pin-${p.n}`}
+                                            target={p.external ? "_blank" : undefined}
+                                            rel={p.external ? "noopener noreferrer" : undefined}
+                                            aria-label={`Pin ${p.n}, ${p.name}: ${p.description}`}
+                                            {...p.event}
+                                        >
+                                            {inner}
+                                        </a>
+                                    ) : (
+                                        <g class={`pin pin-${p.n} passive`}>{inner}</g>
+                                    );
+                                })
+                            }
+                        </svg>
+                        <figcaption class="condensed mt-2 text-center text-[0.875rem] text-dim">
+                            <span class="font-semibold text-ink">Figure 2.</span> Eight-pin package, top view
+                        </figcaption>
+                    </figure>
+
+                    <div class="table-wrap">
+                        <table class="spec">
+                            <caption class="condensed mb-2 text-start text-[0.875rem] text-dim">
+                                <span class="font-semibold text-ink">Table 1.</span> Pin functions
+                            </caption>
+                            <thead>
+                                <tr>
+                                    <th scope="col" class="num">Pin</th>
+                                    <th scope="col">Name</th>
+                                    <th scope="col" class="num">Type</th>
+                                    <th scope="col">Description</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {
+                                    pins.map((p) => (
+                                        <tr class={`row-${p.n}`}>
+                                            <td class="num">{p.n}</td>
+                                            <td class="condensed font-semibold">
+                                                {p.href ? (
+                                                    <a
+                                                        href={p.href}
+                                                        class={link}
+                                                        target={p.external ? "_blank" : undefined}
+                                                        rel={p.external ? "noopener noreferrer" : undefined}
+                                                        {...p.event}
+                                                    >
+                                                        {p.name}
+                                                        {p.external && <span class="sr-only"> (opens in a new tab)</span>}
+                                                    </a>
+                                                ) : (
+                                                    p.name
+                                                )}
+                                            </td>
+                                            <td class="num">{p.type === "NC" ? <span class="dash">—</span> : p.type}</td>
+                                            <td>{p.description}</td>
+                                        </tr>
+                                    ))
+                                }
+                            </tbody>
+                        </table>
+                        <p class="condensed mt-2 text-[0.875rem] text-dim">
+                            O = output, I/O = input and output, P = power, NC = not connected.
+                        </p>
+                    </div>
+                </div>
+            </section>
+
+            <section class="mt-14" aria-labelledby="specs">
+                <SectionTitle n="5" id="specs">Specifications</SectionTitle>
+                <div class="table-wrap mt-5">
+                    <table class="spec">
+                        <caption class="condensed mb-2 text-start text-[0.875rem] text-dim">
+                            <span class="font-semibold text-ink">Table 2.</span> Typical characteristics
+                        </caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">Parameter</th>
+                                <th scope="col">Test conditions</th>
+                                <th scope="col" class="num">Min</th>
+                                <th scope="col" class="num">Typ</th>
+                                <th scope="col" class="num">Max</th>
+                                <th scope="col">Unit</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Request Eagle startup time</td>
+                                <td>Cold start</td>
+                                <td class="num"><span class="dash">—</span></td>
+                                <td class="num font-semibold">0.2</td>
+                                <td class="num"><span class="dash">—</span></td>
+                                <td>s</td>
+                            </tr>
+                            <tr>
+                                <td>Savings from the team’s work</td>
+                                <td>Wildberries, per month</td>
+                                <td class="num"><span class="dash">—</span></td>
+                                <td class="num font-semibold">≈360</td>
+                                <td class="num"><span class="dash">—</span></td>
+                                <td>$M</td>
+                            </tr>
+                            <tr>
+                                <td>Tools shipped</td>
+                                <td>Public, see pins 1–4</td>
+                                <td class="num"><span class="dash">—</span></td>
+                                <td class="num font-semibold">{tools.length}</td>
+                                <td class="num"><span class="dash">—</span></td>
+                                <td><span class="dash">—</span></td>
+                            </tr>
+                            <tr>
+                                <td>Professional experience</td>
+                                <td>Since {START}</td>
+                                <td class="num font-semibold">{experience}</td>
+                                <td class="num"><span class="dash">—</span></td>
+                                <td class="num"><span class="dash">—</span></td>
+                                <td>years</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="mt-14" aria-labelledby="timing">
+                <SectionTitle n="6" id="timing">Timing diagram</SectionTitle>
+                <figure class="mt-6">
+                    <div class="timing" style={`--span: ${SPAN}`}>
+                        <div class="axis" aria-hidden="true">
+                            <span></span>
+                            <span class="years">
+                                {years.map((y) => <span style={`left: ${pct(y)}`}>{y}</span>)}
                             </span>
-                        </li>
-                    ))
-                }
-            </ul>
-        </section>
+                        </div>
+                        <ul>
+                            {
+                                [...jobs].reverse().map((j) => (
+                                    <li class="signal">
+                                        <span class="who">
+                                            <span class="font-semibold">{j.company}</span>
+                                            <span class="block text-[0.875rem] text-dim">
+                                                {j.role}, {j.from} – {j.to ?? "now"}
+                                            </span>
+                                        </span>
+                                        <span class="track" aria-hidden="true">
+                                            <span
+                                                class:list={["high", !j.to && "ongoing"]}
+                                                style={`left: ${pct(j.from)}; width: calc(${pct(j.to ?? END)} - ${pct(j.from)})`}
+                                            />
+                                        </span>
+                                    </li>
+                                ))
+                            }
+                        </ul>
+                    </div>
+                    <figcaption class="condensed mt-3 text-[0.875rem] text-dim">
+                        <span class="font-semibold text-ink">Figure 3.</span> Employment, {START} to now. High
+                        means employed there.
+                    </figcaption>
+                </figure>
+            </section>
+
+            {
+                notes.length > 0 && (
+                    <section class="mt-14" aria-labelledby="notes">
+                        <SectionTitle n="7" id="notes">Application notes</SectionTitle>
+                        <div class="table-wrap mt-5">
+                            <table class="spec">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Number</th>
+                                        <th scope="col">Title</th>
+                                        <th scope="col">Published</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {notes.map(({ post, number }) => (
+                                        <tr>
+                                            <td class="condensed whitespace-nowrap">{number}</td>
+                                            <td>
+                                                <a
+                                                    href={`/b/${post.id}/`}
+                                                    data-umami-event="post_click"
+                                                    data-umami-event-post={post.id}
+                                                    class={link}
+                                                    transition:name={`post-title-${post.id}`}
+                                                >
+                                                    {post.data.title}
+                                                </a>
+                                            </td>
+                                            <td class="whitespace-nowrap">
+                                                <time datetime={post.data.date.toISOString()}>
+                                                    {shortDate.format(post.data.date)}
+                                                </time>
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                        {hasMoreNotes && (
+                            <p class="mt-3">
+                                <a href="/b/" data-umami-event="more_posts_click" class={link}>
+                                    All application notes
+                                </a>
+                            </p>
+                        )}
+                    </section>
+                )
+            }
+        </Sheet>
     </main>
 </Base>
 
 <style>
-    /* green monochrome so the page stays at three colours; full colour on hover */
-    .photo {
-        filter: grayscale(1) sepia(0.6) hue-rotate(70deg) saturate(0.8) brightness(0.92);
-        transition: filter 500ms ease;
+    .bullets li {
+        position: relative;
+        padding-left: 1.1rem;
+        line-height: 1.5;
     }
-    .photo:hover {
-        filter: none;
+    .bullets li + li {
+        margin-top: 0.4rem;
     }
-    @media (prefers-reduced-motion: reduce) {
-        .photo {
-            transition: none;
+    .bullets li::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 0.62em;
+        width: 0.4rem;
+        height: 0.4rem;
+        background: var(--color-ink);
+    }
+
+    /* figure 1 with leader lines */
+    .callouts {
+        position: relative;
+        aspect-ratio: 100 / 93;
+    }
+    .callouts :global(.photo) {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 62%;
+        height: 100%;
+        object-fit: cover;
+        border: 1px solid var(--color-ink);
+    }
+    .leaders {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+    }
+    .leaders line {
+        stroke: var(--color-trace);
+        stroke-width: 1.5px;
+        vector-effect: non-scaling-stroke;
+    }
+    .dot {
+        position: absolute;
+        width: 9px;
+        height: 9px;
+        border-radius: 999px;
+        translate: -50% -50%;
+        background: var(--color-trace);
+        box-shadow: 0 0 0 2px var(--color-paper);
+    }
+    .label {
+        position: absolute;
+        left: 67.5%;
+        translate: 0 -0.75em;
+        font-size: 0.9375rem;
+        font-weight: 600;
+        line-height: 1.25;
+    }
+    .label small {
+        font-size: 0.8125rem;
+        font-weight: 400;
+        font-stretch: 85%;
+        color: var(--color-dim);
+    }
+
+    /* figure 2: the package */
+    .chip {
+        max-width: 26rem;
+        margin-inline: auto;
+        display: block;
+        overflow: visible;
+        font-stretch: 85%;
+    }
+    .chip .body {
+        fill: #1d2129;
+        stroke: var(--color-ink);
+        stroke-width: 1.5;
+    }
+    .chip .pin1 {
+        fill: #5a6270;
+    }
+    .chip .part {
+        fill: #c9ced6;
+        font-size: 18px;
+        font-weight: 600;
+        text-anchor: middle;
+        letter-spacing: 0.08em;
+    }
+    .chip .lead {
+        fill: #b8bec8;
+        stroke: #6b7280;
+        stroke-width: 1;
+        transition: fill 120ms ease;
+    }
+    .chip .pin-n {
+        fill: #8f97a4;
+        font-size: 11px;
+    }
+    .chip .pin-name {
+        fill: var(--color-ink);
+        font-size: 13px;
+        font-weight: 600;
+        transition: fill 120ms ease;
+    }
+    .chip a.pin .pin-name {
+        fill: var(--color-trace);
+    }
+    .chip .passive .pin-name {
+        fill: var(--color-dim);
+    }
+    .chip a.pin:hover .lead,
+    .chip a.pin:focus-visible .lead {
+        fill: var(--color-trace);
+        stroke: var(--color-trace);
+    }
+    .chip a.pin:focus-visible {
+        outline: none;
+    }
+    .chip a.pin:focus-visible .pin-name {
+        text-decoration: underline;
+    }
+
+    /* hovering a pin lights its row, and the other way round */
+    .pinout tbody tr {
+        transition: background 120ms ease;
+    }
+    .pinout:has(.pin-1:hover) .row-1,
+    .pinout:has(.pin-2:hover) .row-2,
+    .pinout:has(.pin-3:hover) .row-3,
+    .pinout:has(.pin-4:hover) .row-4,
+    .pinout:has(.pin-5:hover) .row-5,
+    .pinout:has(.pin-6:hover) .row-6,
+    .pinout:has(.pin-7:hover) .row-7,
+    .pinout:has(.pin-8:hover) .row-8 {
+        background: var(--color-wash);
+    }
+    .pinout:has(.row-1:hover) .pin-1 .lead,
+    .pinout:has(.row-2:hover) .pin-2 .lead,
+    .pinout:has(.row-3:hover) .pin-3 .lead,
+    .pinout:has(.row-4:hover) .pin-4 .lead,
+    .pinout:has(.row-5:hover) .pin-5 .lead,
+    .pinout:has(.row-6:hover) .pin-6 .lead,
+    .pinout:has(.row-7:hover) .pin-7 .lead,
+    .pinout:has(.row-8:hover) .pin-8 .lead {
+        fill: var(--color-trace);
+        stroke: var(--color-trace);
+    }
+
+    /* figure 3: timing diagram */
+    .timing {
+        --label: 13rem;
+    }
+    .axis,
+    .signal {
+        display: grid;
+        grid-template-columns: var(--label) minmax(0, 1fr);
+        column-gap: 1.25rem;
+    }
+    .years {
+        position: relative;
+        height: 1.5rem;
+        font-size: 0.8125rem;
+        font-stretch: 85%;
+        color: var(--color-dim);
+    }
+    .years > span {
+        position: absolute;
+        bottom: 0.25rem;
+        padding-left: 0.3rem;
+    }
+    .signal {
+        align-items: end;
+        padding-block: 0.55rem;
+        border-top: 1px solid var(--color-rule);
+    }
+    .signal:last-child {
+        border-bottom: 1px solid var(--color-rule);
+    }
+    .track {
+        position: relative;
+        height: 2.25rem;
+        /* one gridline per year */
+        background-image: repeating-linear-gradient(
+            90deg,
+            var(--color-rule) 0 1px,
+            transparent 1px calc(100% / var(--span))
+        );
+    }
+    .track::before {
+        content: "";
+        position: absolute;
+        inset: auto 0 0;
+        height: 1.5px;
+        background: var(--color-ink);
+    }
+    .high {
+        position: absolute;
+        top: 0.25rem;
+        bottom: 0;
+        background: var(--color-wash);
+        border: 1.5px solid var(--color-trace);
+        border-bottom: 0;
+    }
+    .high.ongoing {
+        border-right: 0;
+        mask-image: linear-gradient(90deg, black 70%, transparent);
+    }
+    @media (max-width: 39.99rem) {
+        .axis,
+        .signal {
+            grid-template-columns: minmax(0, 1fr);
+        }
+        .axis > span:first-child {
+            display: none;
+        }
+        .who {
+            margin-bottom: 0.4rem;
         }
     }
 </style>
