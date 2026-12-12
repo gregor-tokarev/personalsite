@@ -1,0 +1,21 @@
+---
+import { projects } from "../lib/portfolio";
+import Icon from "./Icon.astro";
+---
+<section id="projects" aria-labelledby="project-title">
+    <div class="section-head">
+        <h2 id="project-title">Projects</h2>
+    </div>
+    <ul class="projects">
+        {projects.map(t => (
+            <li>
+                <a href={t.link} target="_blank" rel="noopener noreferrer"
+                    data-umami-event="project_click" data-umami-event-project={t.title}>
+                    <strong>{t.title}<span class="sr-only"> (opens in a new tab)</span></strong>
+                    <span>{t.pitch}</span>
+                    <Icon name="arrow" size={20}/>
+                </a>
+            </li>
+        ))}
+    </ul>
+</section>
