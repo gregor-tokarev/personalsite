@@ -11,7 +11,7 @@ interface Props {
 const { posts, descriptions = false } = Astro.props;
 ---
 
-<ul class="group/list">
+<ul>
     {
         posts.map((p) => (
             <li>
@@ -19,23 +19,20 @@ const { posts, descriptions = false } = Astro.props;
                     href={`/b/${p.id}/`}
                     data-umami-event="post_click"
                     data-umami-event-post={p.id}
-                    class:list={[
-                        row,
-                        "group transition-opacity duration-200 group-hover/list:not-hover:opacity-50",
-                        descriptions && "sm:py-[0.55rem]",
-                    ]}
+                    data-nav
+                    class:list={[row, "group rounded-md", descriptions && "sm:py-[0.7rem]"]}
                 >
-                    <span class="text-muted tabular-nums">
+                    <span class="text-faded tabular-nums">
                         <time datetime={p.data.date.toISOString()}>{shortDate.format(p.data.date)}</time>
                     </span>
                     <span>
                         <span
-                            class:list={[link, "group-hover:decoration-accent"]}
+                            class:list={[link, "group-hover:decoration-ink"]}
                             transition:name={`post-title-${p.id}`}
                         >
                             {p.data.title}
                         </span>
-                        {descriptions && <span class="mt-1 block text-muted">{p.data.description}</span>}
+                        {descriptions && <span class="mt-1 block text-faded">{p.data.description}</span>}
                     </span>
                 </a>
             </li>

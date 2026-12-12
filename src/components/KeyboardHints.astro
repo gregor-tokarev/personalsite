@@ -1,0 +1,24 @@
+---
+interface Props {
+    escapeTo?: string;
+}
+
+const { escapeTo } = Astro.props;
+---
+
+<footer class="kb-only mt-24 flex flex-wrap gap-x-7 gap-y-2 text-[0.9375rem] text-faded">
+    <span><kbd class="kb">j</kbd><kbd class="kb">k</kbd> move between links</span>
+    <span><kbd class="kb">enter</kbd> open</span>
+    {escapeTo && (
+        <span><kbd class="kb">esc</kbd> {escapeTo}</span>
+    )}
+</footer>
+
+<style is:global>
+    /* keyboard hints only make sense when there is a keyboard */
+    @media (hover: none) and (pointer: coarse) {
+        .kb-only {
+            display: none !important;
+        }
+    }
+</style>

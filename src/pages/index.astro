@@ -2,10 +2,11 @@
 import { Picture } from "astro:assets";
 import Base from "../layouts/Base.astro";
 import Posts from "../components/Posts.astro";
+import KeyboardHints from "../components/KeyboardHints.astro";
 import myPhoto from "../assets/myself/myself.png";
 import { getPublishedPosts } from "../lib/posts";
 import { personJsonLd, site, websiteJsonLd } from "../lib/site";
-import { link, main, row } from "../lib/ui";
+import { column, link, main, row, sectionTitle } from "../lib/ui";
 
 interface Tool {
     title: string;
@@ -40,14 +41,18 @@ interface Job {
     company: string;
     role: string;
     years: string;
+    current?: boolean;
 }
 
 const jobs: Job[] = [
-    { company: "Wildberries", role: "Team lead", years: "2024 – now" },
+    { company: "Wildberries", role: "Team lead", years: "2024 – now", current: true },
     { company: "Social Investment Fund", role: "Senior frontend engineer", years: "2022 – 2024" },
     { company: "Kostylworks", role: "Frontend engineer", years: "2021 – 2022" },
     { company: "Dabster", role: "Frontend engineer", years: "2020 – 2021" },
 ];
+
+const firstName = [..."GREGOR"];
+const lastName = [..."TOKAREV"];
 
 const RECENT_POSTS = 5;
 const posts = await getPublishedPosts();
@@ -62,67 +67,111 @@ const hasMorePosts = posts.length > RECENT_POSTS;
     jsonLd={[personJsonLd, websiteJsonLd]}
 >
     <main id="main" class={main}>
-        <div class="sm:grid sm:grid-cols-[minmax(0,1fr)_9rem] sm:gap-x-10">
-            <Picture
-                src={myPhoto}
-                alt="Gregor Tokarev at a desk of CRT monitors, holding a cup of coffee"
-                formats={["avif"]}
-                fallbackFormat="webp"
-                width={432}
-                height={576}
-                fit="cover"
-                position="top"
-                widths={[144, 208, 288, 432]}
-                sizes="(min-width: 40rem) 144px, 104px"
-                loading="eager"
-                class="photo w-full"
-                pictureAttributes={{
-                    class: "mb-7 block w-26 sm:col-start-2 sm:row-span-3 sm:row-start-1 sm:mt-1.5 sm:mb-0 sm:w-full",
-                }}
-            />
+        <div class="intro">
+            <h1 class="hero">
+                <span class="sr-only">{site.name}, software engineer</span>
+                <span class="board" aria-hidden="true">
+                    <span class="locks">
+                        <span class="lock"><span class="led off" data-caps-led></span>Caps lock</span>
+                    </span>
+                    <span class="krow">
+                        {
+                            firstName.map((ch) => (
+                                <span class="key letter" data-key={ch.toLowerCase()} data-press>
+                                    <span class="cap">{ch}</span>
+                                </span>
+                            ))
+                        }
+                    </span>
+                    <span class="krow stagger">
+                        {
+                            lastName.map((ch) => (
+                                <span class="key letter" data-key={ch.toLowerCase()} data-press>
+                                    <span class="cap">{ch}</span>
+                                </span>
+                            ))
+                        }
+                    </span>
+                    <span class="krow">
+                        <span class="key spacebar" data-key="space" data-press>
+                            <span class="cap">Software engineer</span>
+                        </span>
+                    </span>
+                </span>
+            </h1>
 
-            <header class="sm:col-start-1">
-                <h1 class="font-bold">{site.name}</h1>
-                <p class="text-muted">Software engineer</p>
-            </header>
+            <figure
+                class="monitor"
+            >
+                <div class="bezel">
+                    <div class="screen">
+                        <Picture
+                            src={myPhoto}
+                            alt="Gregor at a desk of beige CRT monitors, holding a cup of coffee"
+                            formats={["avif"]}
+                            fallbackFormat="webp"
+                            width={480}
+                            height={640}
+                            fit="cover"
+                            position="top"
+                            widths={[176, 264, 352, 480]}
+                            sizes="(min-width: 64rem) 208px, 104px"
+                            loading="eager"
+                            class="block h-full w-full object-cover"
+                        />
+                    </div>
+                    <span class="chin" aria-hidden="true">
+                        <span class="led"></span>
+                    </span>
+                </div>
+                <span class="neck" aria-hidden="true"></span>
+                <span class="foot" aria-hidden="true"></span>
+            </figure>
 
-            <p class="mt-11 mb-4 text-[1.375rem] leading-[1.45] sm:col-start-1">
-                <strong class="font-bold text-accent">I build software that feels instant.</strong>
-                I lead a team whose work saves Russia’s biggest
-                <span class="whitespace-nowrap">e-commerce</span> platform ≈&nbsp;$360M
-                a&nbsp;month, and I make native,
-                <span class="whitespace-nowrap">keyboard-first</span> tools of my own.
+            <p class="text max-w-[38rem] text-[1.3rem] leading-[1.45] sm:text-[1.5rem] sm:leading-[1.4]">
+                    <strong class="font-bold">I build software that feels instant.</strong>
+                    I lead a team whose work saves Russia’s biggest
+                    <span class="whitespace-nowrap">e-commerce</span> platform ≈&nbsp;$360M a&nbsp;month,
+                    and I make native, <span class="whitespace-nowrap">keyboard-first</span> tools of my own.
             </p>
 
-            <p class="text-muted sm:col-start-1">
-                Say hello on
-                <a
-                    href="https://x.com/gregortokarev"
-                    target="_blank"
-                    rel="me noopener noreferrer"
-                    data-umami-event="social_click"
-                    data-umami-event-social="twitter"
-                    class:list={[link, "text-fg hover:decoration-accent"]}
-                >
-                    X<span class="sr-only"> (opens in a new tab)</span></a>
-                or
-                <a
-                    href="https://github.com/gregor-tokarev"
-                    target="_blank"
-                    rel="me noopener noreferrer"
-                    data-umami-event="social_click"
-                    data-umami-event-social="github"
-                    class:list={[link, "text-fg hover:decoration-accent"]}
-                >
-                    GitHub<span class="sr-only"> (opens in a new tab)</span></a>.
-            </p>
+            <div class="hello flex flex-wrap items-center gap-x-3 gap-y-3">
+                    <span class="text-faded">Say hello on</span>
+                    <a
+                        href="https://x.com/gregortokarev"
+                        target="_blank"
+                        rel="me noopener noreferrer"
+                        data-umami-event="social_click"
+                        data-umami-event-social="twitter"
+                        data-nav
+                        class="key small"
+                    >
+                        <span class="cap">X<span class="sr-only"> (opens in a new tab)</span></span>
+                    </a>
+                    <a
+                        href="https://github.com/gregor-tokarev"
+                        target="_blank"
+                        rel="me noopener noreferrer"
+                        data-umami-event="social_click"
+                        data-umami-event-social="github"
+                        data-nav
+                        class="key small"
+                    >
+                        <span class="cap">GitHub<span class="sr-only"> (opens in a new tab)</span></span>
+                    </a>
+            </div>
         </div>
 
-        <section class="mt-17" aria-labelledby="tools-heading">
-            <h2 id="tools-heading" class="mb-[0.6rem] text-muted">Tools</h2>
-            <ul class="group/list">
+        <section class="mt-20 sm:mt-24" aria-labelledby="tools-heading">
+            <div class="mb-5 flex items-baseline justify-between gap-4">
+                <h2 id="tools-heading" class={sectionTitle}>Tools I make</h2>
+                <p class="kb-only text-[0.9375rem] text-faded">
+                    Press <kbd class="kb">1</kbd>–<kbd class="kb">4</kbd> to open
+                </p>
+            </div>
+            <ul class="grid gap-3 sm:grid-cols-2 sm:gap-4">
                 {
-                    tools.map((t) => (
+                    tools.map((t, i) => (
                         <li>
                             <a
                                 href={t.link}
@@ -130,16 +179,19 @@ const hasMorePosts = posts.length > RECENT_POSTS;
                                 rel="noopener noreferrer"
                                 data-umami-event="project_click"
                                 data-umami-event-project={t.title}
-                                class:list={[
-                                    row,
-                                    "group transition-opacity duration-200 group-hover/list:not-hover:opacity-50",
-                                ]}
+                                data-key={String(i + 1)}
+                                data-shortcut={String(i + 1)}
+                                data-nav
+                                class="key tool"
                             >
-                                <span>
-                                    <span class:list={[link, "group-hover:decoration-accent"]}>{t.title}</span>
+                                <span class="cap">
+                                    <span class="digit" aria-hidden="true">
+                                        {i + 1}
+                                    </span>
+                                    <span class="title">{t.title}</span>
+                                    <span class="pitch">{t.pitch}</span>
                                     <span class="sr-only"> (opens in a new tab)</span>
                                 </span>
-                                <span class="text-muted">{t.pitch}</span>
                             </a>
                         </li>
                     ))
@@ -149,8 +201,8 @@ const hasMorePosts = posts.length > RECENT_POSTS;
 
         {
             recentPosts.length > 0 && (
-                <section class="mt-17" aria-labelledby="thoughts-heading">
-                    <h2 id="thoughts-heading" class="mb-[0.6rem] text-muted">
+                <section class:list={[column, "mt-20"]} aria-labelledby="thoughts-heading">
+                    <h2 id="thoughts-heading" class:list={[sectionTitle, "mb-3"]}>
                         Thoughts
                     </h2>
                     <Posts posts={recentPosts} />
@@ -160,9 +212,10 @@ const hasMorePosts = posts.length > RECENT_POSTS;
                             <a
                                 href="/b/"
                                 data-umami-event="more_posts_click"
-                                class:list={[link, "justify-self-start hover:decoration-accent"]}
+                                data-nav
+                                class:list={[link, "justify-self-start"]}
                             >
-                                All thoughts →
+                                All thoughts
                             </a>
                         </p>
                     )}
@@ -170,14 +223,19 @@ const hasMorePosts = posts.length > RECENT_POSTS;
             )
         }
 
-        <section class="mt-17" aria-labelledby="work-heading">
-            <h2 id="work-heading" class="mb-[0.6rem] text-muted">Work</h2>
+        <section class:list={[column, "mt-20"]} aria-labelledby="work-heading">
+            <h2 id="work-heading" class:list={[sectionTitle, "mb-3"]}>Work</h2>
             <ul>
                 {
                     jobs.map((j) => (
                         <li class={row}>
-                            <span>{j.company}</span>
-                            <span class="text-muted">
+                            <span class="flex items-center gap-2.5">
+                                {j.company}
+                                {j.current && (
+                                    <span class="led" role="img" aria-label="current" />
+                                )}
+                            </span>
+                            <span class="text-faded">
                                 {j.role}, {j.years}
                             </span>
                         </li>
@@ -185,21 +243,246 @@ const hasMorePosts = posts.length > RECENT_POSTS;
                 }
             </ul>
         </section>
+
+        <KeyboardHints />
     </main>
 </Base>
 
 <style>
-    /* green monochrome so the page stays at three colours; full colour on hover */
-    .photo {
-        filter: grayscale(1) sepia(0.6) hue-rotate(70deg) saturate(0.8) brightness(0.92);
-        transition: filter 500ms ease;
+    .intro {
+        display: grid;
+        grid-template-columns: 8.5rem minmax(0, 1fr);
+        grid-template-areas:
+            "hero hero"
+            "text text"
+            "monitor hello";
+        column-gap: 1.5rem;
     }
-    .photo:hover {
-        filter: none;
+    .hero {
+        grid-area: hero;
+        container-type: inline-size;
     }
-    @media (prefers-reduced-motion: reduce) {
-        .photo {
-            transition: none;
+    .text {
+        grid-area: text;
+        margin-top: 2.25rem;
+    }
+    .hello {
+        grid-area: hello;
+        align-self: center;
+        margin-top: 2rem;
+    }
+    .hello > span {
+        flex-basis: 100%;
+    }
+    .monitor {
+        grid-area: monitor;
+        margin-top: 2rem;
+    }
+    @media (min-width: 64rem) {
+        .intro {
+            grid-template-columns: minmax(0, 1fr) 16rem;
+            grid-template-rows: auto auto 1fr;
+            grid-template-areas:
+                "hero monitor"
+                "text monitor"
+                "hello monitor";
+            column-gap: 4rem;
         }
+        .hello > span {
+            flex-basis: auto;
+        }
+        .monitor {
+            margin-top: 0;
+        }
+        .hello {
+            align-self: start;
+            margin-top: 1.75rem;
+        }
+    }
+    .board {
+        --gap: clamp(0.25rem, 1.2cqi, 0.5rem);
+        --pad: clamp(0.45rem, 2cqi, 0.9rem);
+        --u: min(5.25rem, calc((100cqi - 2 * var(--pad) - 6 * var(--gap)) / 7.5));
+        position: relative;
+        display: inline-grid;
+        gap: var(--gap);
+        justify-items: start;
+        padding: var(--pad);
+        border-radius: calc(var(--pad) + var(--u) * 0.12);
+        background: linear-gradient(180deg, #c9c2b1, #c2baa7);
+        box-shadow:
+            inset 0 2px 5px rgb(40 34 20 / 0.28),
+            inset 0 -1px 0 rgb(255 255 255 / 0.3),
+            0 1px 0 rgb(255 255 255 / 0.65);
+    }
+    .locks {
+        position: absolute;
+        top: var(--pad);
+        right: var(--pad);
+        display: flex;
+        width: calc(var(--u) * 1.5 - var(--gap));
+        height: var(--u);
+        align-items: center;
+        justify-content: center;
+    }
+    .lock {
+        display: grid;
+        justify-items: center;
+        gap: 0.35rem;
+        font-size: max(0.625rem, calc(var(--u) * 0.15));
+        line-height: 1.1;
+        text-align: center;
+        color: var(--color-faded);
+    }
+    .krow {
+        display: flex;
+        gap: var(--gap);
+    }
+    .krow.stagger {
+        padding-left: calc(var(--u) * 0.5);
+    }
+    .letter {
+        width: var(--u);
+        height: var(--u);
+        padding: calc(var(--u) * 0.045) calc(var(--u) * 0.075) calc(var(--u) * 0.15);
+        --travel: calc(var(--u) * 0.06);
+        border-radius: calc(var(--u) * 0.14);
+    }
+    .letter > .cap {
+        padding: calc(var(--u) * 0.1) calc(var(--u) * 0.14);
+        font-size: calc(var(--u) * 0.3);
+        font-weight: 600;
+        line-height: 1;
+        border-radius: calc(var(--u) * 0.1);
+    }
+    .spacebar {
+        width: calc(var(--u) * 6.5 + var(--gap) * 6);
+        margin-left: calc(var(--u) * 0.5);
+        height: calc(var(--u) * 0.82);
+        padding: calc(var(--u) * 0.045) calc(var(--u) * 0.075) calc(var(--u) * 0.15);
+        --travel: calc(var(--u) * 0.06);
+        border-radius: calc(var(--u) * 0.14);
+    }
+    .spacebar > .cap {
+        align-items: end;
+        justify-content: center;
+        padding-bottom: calc(var(--u) * 0.1);
+        font-size: max(0.75rem, calc(var(--u) * 0.2));
+        color: var(--color-faded);
+        border-radius: calc(var(--u) * 0.1);
+    }
+
+    /* the portrait monitor */
+    .monitor {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+    .bezel {
+        width: 100%;
+        padding: 9% 9% 0;
+        border-radius: 12px 12px 14px 14px;
+        background: linear-gradient(170deg, #ebe7dc, #d9d3c5 70%, #cbc4b3);
+        box-shadow:
+            0 1px 0 rgb(255 255 255 / 0.7) inset,
+            0 -2px 0 rgb(0 0 0 / 0.08) inset,
+            0 14px 24px -12px rgb(40 34 20 / 0.55);
+    }
+    .screen {
+        position: relative;
+        aspect-ratio: 3 / 4;
+        overflow: hidden;
+        border-radius: 7% / 5%;
+        background: #1d1f1c;
+        box-shadow:
+            0 0 0 3px #bdb6a5,
+            0 0 0 4px rgb(0 0 0 / 0.15);
+    }
+    .screen::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        border-radius: inherit;
+        background:
+            repeating-linear-gradient(0deg, rgb(0 0 0 / 0.12) 0 1px, transparent 1px 3px),
+            radial-gradient(120% 90% at 50% 45%, transparent 55%, rgb(0 0 0 / 0.45) 100%);
+        box-shadow: inset 0 0 24px rgb(0 0 0 / 0.55);
+    }
+    .chin {
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+        height: 2rem;
+        padding-right: 2%;
+    }
+    .neck {
+        width: 34%;
+        height: 0.7rem;
+        background: linear-gradient(180deg, #b9b19f, #cfc8b8);
+    }
+    .foot {
+        width: 62%;
+        height: 0.55rem;
+        border-radius: 6px 6px 3px 3px;
+        background: linear-gradient(180deg, #e3ded2, #c6bfae);
+        box-shadow: 0 6px 10px -6px rgb(40 34 20 / 0.6);
+    }
+    @media (max-width: 63.99rem) {
+        .bezel {
+            border-radius: 9px 9px 10px 10px;
+        }
+        .chin {
+            height: 1.25rem;
+        }
+        .chin .led {
+            width: 0.375rem;
+            height: 0.375rem;
+        }
+    }
+
+    /* social keys */
+    .small {
+        height: 2.75rem;
+        padding: 2px 4px 8px;
+        --travel: 3px;
+    }
+    .small > .cap {
+        align-items: center;
+        padding: 0 1rem;
+        font-weight: 600;
+    }
+
+    /* tool keys */
+    .tool {
+        height: 100%;
+        min-height: 8.5rem;
+        padding: 3px 6px 12px;
+        border-radius: 12px;
+        --travel: 5px;
+    }
+    .tool > .cap {
+        flex-direction: column;
+        padding: 0.85rem 1.1rem 1rem;
+        border-radius: 8px;
+    }
+    .tool .digit {
+        font-size: 0.875rem;
+        font-weight: 600;
+        line-height: 1;
+        color: var(--color-faded);
+    }
+    .tool .title {
+        margin-top: auto;
+        padding-top: 1.75rem;
+        font-size: 1.3125rem;
+        font-weight: 700;
+        font-stretch: 112%;
+        line-height: 1.2;
+    }
+    .tool .pitch {
+        margin-top: 0.2rem;
+        color: var(--color-faded);
+        line-height: 1.4;
     }
 </style>
