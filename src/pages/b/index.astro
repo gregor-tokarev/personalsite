@@ -1,30 +1,32 @@
 ---
 import Base from "../../layouts/Base.astro";
-import Masthead from "../../components/Masthead.astro";
+import Sheet from "../../components/Sheet.astro";
 import Posts from "../../components/Posts.astro";
 import { getPublishedPosts } from "../../lib/posts";
-import { main } from "../../lib/ui";
+import { partNumber } from "../../lib/ui";
 
 const posts = await getPublishedPosts();
 const hasPosts = posts.length > 0;
 ---
 
 <Base
-    title="Thoughts — Gregor Tokarev"
+    title="Application notes — Gregor Tokarev"
     description="Notes and writing by Gregor Tokarev on software engineering and tools."
     canonicalPath="/b/"
     noindex={!hasPosts}
 >
-    <main id="main" class={main}>
-        <Masthead />
+    <main id="main">
+        <Sheet doc={`${partNumber} application notes`}>
+            <h1 class="text-[2.25rem] leading-[1.1] font-semibold tracking-[-0.01em] sm:text-[2.75rem]">
+                Application notes
+            </h1>
+            <p class="condensed mt-2 text-[1.25rem] text-dim">
+                Notes on software engineering, tools, and product craft.
+            </p>
 
-        <header class="mt-11">
-            <h1 class="text-[1.375rem] leading-[1.45] font-bold text-accent">Thoughts</h1>
-            <p class="mt-1 text-muted">Notes on software engineering, tools, and product craft.</p>
-        </header>
-
-        <div class="mt-10">
-            {hasPosts ? <Posts posts={posts} descriptions /> : <p class="text-muted">Nothing is published yet.</p>}
-        </div>
+            <div class="mt-10">
+                {hasPosts ? <Posts posts={posts} /> : <p class="text-dim">Nothing is published yet.</p>}
+            </div>
+        </Sheet>
     </main>
 </Base>
